@@ -11,6 +11,22 @@ const IS_TAURI =
 
 let BASE = resolveBase(import.meta.env.VITE_API_URL as string | undefined, IS_TAURI);
 
+/** Dashboard servita dal backend locale nel browser (Instinctt senza finestra):
+ * la pagina arriva da 127.0.0.1/localhost su una porta del backend, quindi le
+ * API sono same-origin. Le porte candidate sono quelle del launcher desktop. */
+const LOCAL_BACKEND_PORTS = [8000, 8100, 8101, 8102, 8103, 8104, 8105, 8106, 8107, 8108];
+export function isLocalDashboard(hostname: string, port: string): boolean {
+  return (hostname === "127.0.0.1" || hostname === "localhost") && LOCAL_BACKEND_PORTS.includes(Number(port));
+}
+if (
+  typeof window !== "undefined" &&
+  !IS_TAURI &&
+  !import.meta.env.VITE_API_URL &&
+  isLocalDashboard(window.location.hostname, window.location.port)
+) {
+  BASE = window.location.origin;
+}
+
 /** Porte candidate del backend desktop: il launcher Tauri usa 8000 se libera,
  * altrimenti una di riserva (mai contesa a server che non sono suoi). */
 export const TAURI_PORT_CANDIDATES = [8000, 8100, 8101, 8102, 8103, 8104, 8105, 8106, 8107, 8108];
