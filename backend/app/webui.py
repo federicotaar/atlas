@@ -80,6 +80,16 @@ ATLAS <span id="st">pronto</span>
 <button id="cfgmodelsave">imposta modello</button>
 </div>
 <div id="cfgmsg" class="muted" style="margin-top:6px"></div>
+<div id="ctl" style="margin-top:12px;border-top:1px solid #30363d;padding-top:10px">
+<b>Controlli (tutti spenti di default)</b>
+<label style="display:block;margin-top:6px"><input type="checkbox" id="ctl-admin"> Modo admin sul PC
+<span class="muted">- shell completa, pacchetti, file di sistema; ogni azione chiede conferma</span></label>
+<label style="display:block;margin-top:4px"><input type="checkbox" id="ctl-screen"> Visione dello schermo
+<span class="muted">- una schermata solo quando la chiedi, mai in background</span></label>
+<label style="display:block;margin-top:4px"><input type="checkbox" id="ctl-sandbox"> Computer isolato
+<span class="muted">- un PC tutto suo (Docker), senza accesso ai tuoi file</span></label>
+<div class="muted" style="margin-top:4px">Spegni il modo admin in ogni momento con /admin off.</div>
+</div>
 </div>
 <div id="log"></div>
 <div id="bar">
@@ -168,7 +178,30 @@ async function cfgLoad(){
   }
   cfgProvider = cfgProvider || c.active;
 }
+
+const CTL = {
+  'ctl-admin': ['/admin on', '/admin off', 'MODO ADMIN: Instinctt potrà proporre comandi completi sul tuo PC (installare e rimuovere programmi, modificare file di sistema, gestire servizi). Ogni azione ti viene mostrata e parte solo se confermi, ma un comando confermato per sbaglio può rompere il sistema o cancellare dati, e un testo letto da una pagina web può spingere il modello a proporre comandi dannosi. Restano negati i comandi catastrofici e il disco da 1 TB. Si spegne da solo al riavvio. Accendere?'],
+  'ctl-screen': ['/vision screen on', '/vision screen off', 'VISIONE DELLO SCHERMO: Instinctt potrà catturare una schermata del tuo PC solo quando glielo chiedi, e descriverla con un modello locale (la immagine resta sul PC salvo cloud acceso da te). Mai catture in background. Accendere?'],
+  'ctl-sandbox': ['/sandbox on', '/sandbox off', 'COMPUTER ISOLATO: serve Docker. La prima volta costruisce un Ubuntu separato (alcuni minuti, qualche GB). Non vede i tuoi file. Accendere?']
+};
+async function ctlLoad(){
+  try { const r = await fetch('api/controls'); const c = await r.json();
+    document.getElementById('ctl-admin').checked = !!c.admin;
+    document.getElementById('ctl-screen').checked = !!c.screen;
+    document.getElementById('ctl-sandbox').checked = !!c.sandbox; } catch(e){}
+}
+for (const id in CTL) {
+  document.getElementById(id).onchange = async (ev) => {
+    const on = ev.target.checked;
+    if (on && !confirm(CTL[id][2])) { ev.target.checked = false; return; }
+    const r = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message: on ? CTL[id][0] : CTL[id][1]})});
+    const s = await r.json(); if (s.reply) add('sys', s.reply);
+    ctlLoad();
+  };
+}
 document.getElementById('gear').onclick = () => {
+  ctlLoad();
   const c = document.getElementById('cfg');
   c.style.display = c.style.display === 'none' ? 'block' : 'none';
   if (c.style.display === 'block') cfgLoad();
@@ -523,6 +556,12 @@ def create_app(session: WebUISession, config: "ConfigAPI | None" = None):
     @app.get("/api/history")
     async def history():
         return {"messages": session.history()}
+
+    @app.get("/api/controls")
+    async def controls_state():
+        from .agent.controls import CONTROLS
+        return {"admin": CONTROLS.admin, "yolo_admin": CONTROLS.yolo_admin,
+                "screen": CONTROLS.screen, "sandbox": CONTROLS.sandbox}
 
     if config is not None:
         @app.get("/api/config")
