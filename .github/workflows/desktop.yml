@@ -76,7 +76,7 @@ jobs:
 
       - name: Genera icone dal logo approvato
         working-directory: desktop
-        run: npx --yes @tauri-apps/cli@^2 icon app-icon.png
+        run: npx --yes @tauri-apps/cli@^2 icon app-icon.svg
 
       - name: Build frontend (vite)
         working-directory: frontend
