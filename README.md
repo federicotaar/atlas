@@ -41,7 +41,7 @@ Instinctt è un assistente personale che gira sul tuo computer. Memoria e dati r
 
 **In arrivo** (fattibile, gratis e locale, non ancora costruito): **Gmail** (lettura e bozze, **mai invio** salvo tua richiesta; permesso "ristretto" di Google, l'app resta in modalità test).
 
-Non fattibili per il tuo account personale: **Google Keep** (la sua API è solo per amministratori Workspace) e **Google Foto** (dal 2025 le app vedono solo ciò che hanno creato loro, non la tua libreria). Servizi a pagamento vengono segnalati e non usati. iMessage: in arrivo, solo su Mac (serve un Mac). Il controllo del PC solo se lo chiedi, con conferme. Nessun connettore accede a un tuo account senza il tuo via libera esplicito.
+Non fattibili per il tuo account personale: **Google Keep** (la sua API è solo per amministratori Workspace) e **Google Foto** (dal 2025 le app vedono solo ciò che hanno creato loro, non la tua libreria). Servizi a pagamento vengono segnalati e non usati. iMessage: in arrivo, solo su Mac (serve un Mac). Il controllo del PC (modo admin), la visione e un computer isolato sono interruttori spenti di default, accendibili solo da CLI/web, descritti in [`docs/ADMIN_SANDBOX_VISION.md`](docs/ADMIN_SANDBOX_VISION.md) con i rischi e cio' che non e' ancora verificato. Nessun connettore accede a un tuo account senza il tuo via libera esplicito.
 
 **Non fattibile** gratis e in locale: SMS, un agente sempre acceso nel cloud (Instinctt lavora solo a PC acceso), chiamate vocali.
 
@@ -253,6 +253,7 @@ cd frontend && npm install && npm run dev
 | [`docs/ROADMAP-STATUS.md`](docs/ROADMAP-STATUS.md) | Stato onesto di ogni fase della specifica |
 | [`docs/DESKTOP.md`](docs/DESKTOP.md) | Involucro desktop Tauri della dashboard |
 | [`docs/CONNECTORS-GOOGLE.md`](docs/CONNECTORS-GOOGLE.md) | Connettori Google reali (OAuth gratuito, token cifrati) |
+| [`docs/ADMIN_SANDBOX_VISION.md`](docs/ADMIN_SANDBOX_VISION.md) | Modo admin, visione, computer isolato: rischi, privacy, stato non verificato |
 | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) | Benchmark di recupero: metodo, risultati, calibrazione |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Minacce considerate e contromisure implementate |
 | [`docs/API.md`](docs/API.md) | Riferimento endpoint HTTP |
