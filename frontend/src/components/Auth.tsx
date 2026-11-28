@@ -43,7 +43,7 @@ export default function Auth({ onLogin, sessionNotice }: { onLogin: () => void; 
           // retry silenzioso e mostrare l'errore con un tasto Riprova.
           if (apiDiscoveryFailed()) {
             setFatal(
-              "Il backend locale non e' stato trovato. Chiudi e riapri ATLAS; se il problema continua, riavvia il computer.",
+              "Il backend locale non e' stato trovato. Chiudi e riapri Instinctt; se il problema continua, riavvia il computer.",
             );
             return;
           }
@@ -133,8 +133,8 @@ export default function Auth({ onLogin, sessionNotice }: { onLogin: () => void; 
     return (
       <div className="auth-wrap">
         <div className="auth-card">
-          <img src="/atlas-logo.png" alt="ATLAS" className="auth-logo" />
-          <h1 className="auth-title">ATLAS</h1>
+          <img src="/instinctt-logo.svg" alt="Instinctt" className="auth-logo" />
+          <h1 className="auth-title">Instinctt</h1>
           {fatal ? (
             <>
               <p className="auth-sub">{fatal}</p>
@@ -163,8 +163,8 @@ export default function Auth({ onLogin, sessionNotice }: { onLogin: () => void; 
   return (
     <div className="auth-wrap">
       <div className="auth-card">
-        <img src="/atlas-logo.png" alt="ATLAS" className="auth-logo" />
-        <h1 className="auth-title">ATLAS</h1>
+        <img src="/instinctt-logo.svg" alt="Instinctt" className="auth-logo" />
+        <h1 className="auth-title">Instinctt</h1>
         <p className="auth-sub">Ricorda, ragiona e prevede.</p>
         {sessionNotice && <p className="auth-note" role="alert">{sessionNotice}</p>}
 
