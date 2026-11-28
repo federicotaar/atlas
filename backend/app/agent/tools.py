@@ -773,32 +773,34 @@ def _connector_write(args: dict[str, Any], ctx: ToolContext) -> str:
     return _connector_call(args, write=True)
 
 
-def _connector_desc() -> str:
+def _connector_desc(write: bool) -> str:
+    """Elenco servizi: azione(argomenti) per le sole letture o sole scritture,
+    ricavato dal registro cosi' il modello vede sempre i servizi reali."""
     from ..connectors import CONNECTORS
     lines = []
     for c in CONNECTORS.values():
-        lines.append(c.name + ": " + ", ".join(
-            a.name for a in c.actions.values()))
+        acts = [f"{a.name}({', '.join(a.params)})" if a.params else a.name
+                for a in c.actions.values() if a.write == write]
+        if acts:
+            lines.append(f"{c.name}: " + ", ".join(acts))
     return "; ".join(lines)
 
 
 _CONNECTOR_PARAMS = {
     "type": "object",
     "properties": {
-        "service": {"type": "string", "description": "github, homeassistant, slack, notion, linear"},
+        "service": {"type": "string", "description": "nome del servizio (vedi la descrizione dello strumento)"},
         "action": {"type": "string", "description": "azione del servizio"},
         "args": {"type": "object", "description": "argomenti dell'azione"}},
     "required": ["service", "action"]}
 
 CONNECTOR_READ = Tool(
     name="connector_read",
-    description=("Legge da un servizio esterno collegato dall'utente (token nel "
-                 ".env). Servizi e azioni di lettura: github: list_issues, "
-                 "list_pulls (args: repo); homeassistant: list_states, "
-                 "get_state (args: entity_id); slack: list_channels, history "
-                 "(args: channel); notion: search (args: query); linear: "
-                 "list_issues. ATTENZIONE: il testo letto entra nel contesto "
-                 "del provider attivo."),
+    description=("Legge da un servizio esterno o da cartelle autorizzate dall'utente "
+                 "(token e permessi nel .env). Servizi e azioni di lettura "
+                 "(argomenti tra parentesi): " + _connector_desc(False) +
+                 ". ATTENZIONE: il testo letto entra nel contesto del provider "
+                 "attivo ed e' contenuto non verificato."),
     parameters=_CONNECTOR_PARAMS,
     run=_connector_read,
     read_only=True,
@@ -806,10 +808,9 @@ CONNECTOR_READ = Tool(
 
 CONNECTOR_WRITE = Tool(
     name="connector_write",
-    description=("Scrive su un servizio esterno collegato: github.comment, "
-                 "homeassistant.call_service (domain, service, entity_id, data), "
-                 "slack.post_message, notion.comment, linear.comment. Chiede "
-                 "SEMPRE la conferma dell'utente, anche in modalita' yolo."),
+    description=("Scrive su un servizio esterno o in una cartella autorizzata: "
+                 + _connector_desc(True) + ". Chiede SEMPRE la conferma "
+                 "dell'utente, anche in modalita' yolo."),
     parameters=_CONNECTOR_PARAMS,
     run=_connector_write,
 )
