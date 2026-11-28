@@ -114,7 +114,7 @@ export default function Dashboard({ onRelogin }: { onRelogin: () => void }) {
         {p.agents.last_runs.length === 0 && <p className="muted">Nessuna esecuzione.</p>}
       </Section>
 
-      <Section title="Agente ATLAS">
+      <Section title="Agente Instinctt">
         <div className="item">
           Chat locale con l'agente (provider, memoria, strumenti e conferme):
           stessa superficie della web UI, servita dal backend di questa
