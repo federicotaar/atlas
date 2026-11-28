@@ -857,10 +857,15 @@ def _sandbox_shell(args: dict[str, Any], ctx: ToolContext) -> str:
 def _sandbox_gui(args: dict[str, Any], ctx: ToolContext) -> str:
     from .sandbox import SandboxError
     try:
-        return _sandbox().gui(str(args.get("action", "")), args.get("x"), args.get("y"),
+        done = _sandbox().gui(str(args.get("action", "")), args.get("x"), args.get("y"),
                               str(args.get("text", "")))
     except (SandboxError, ValueError, TypeError) as exc:
         return f"errore: {exc}"
+    if args.get("look") is False:
+        return done
+    # di default dopo ogni azione guarda lo schermo: cosi' l'agente vede l'effetto
+    time.sleep(float(os.environ.get("ATLAS_SANDBOX_SETTLE", "0.8")))
+    return done + "\n" + _sandbox_screenshot({"question": str(args.get("question", ""))}, ctx)
 
 
 def _look(data: bytes, question: str) -> str:
@@ -888,32 +893,6 @@ def _screen_look(args: dict[str, Any], ctx: ToolContext) -> str:
     except VisionError as exc:
         return f"errore: {exc}"
     return f"[schermata catturata ora: {path.name}]\n" + _look(path.read_bytes(), str(args.get("question", "")))
-
-
-def _camera_look(args: dict[str, Any], ctx: ToolContext) -> str:
-    """Un fotogramma dalla webcam, solo con l'interruttore; l'immagine e' temporanea."""
-    import shutil
-
-    from .controls import CONTROLS
-    from .vision import VisionError, capture_camera
-    if not CONTROLS.camera:
-        return "errore: la webcam e' spenta (la accende Fred con /vision camera on)"
-    folder = ctx.workspace / "data" / "vision"
-    try:
-        path = capture_camera(folder)
-    except VisionError as exc:
-        return f"errore: {exc}"
-    note = f"[fotogramma webcam scattato ora: {path}, ti viene mostrato; "
-    if args.get("keep") is True:
-        kept = folder / time.strftime("webcam-%Y%m%d-%H%M%S.jpg")
-        shutil.copyfile(path, kept)
-        note += f"salvato su richiesta di Fred come {kept.name}]\n"
-    else:
-        note += "non salvato: viene cancellato dopo la descrizione, o spegnendo la webcam]\n"
-    result = _look(path.read_bytes(), str(args.get("question", "")))
-    if args.get("keep") is not True:
-        path.unlink(missing_ok=True)
-    return note + result
 
 
 def _sandbox_screenshot(args: dict[str, Any], ctx: ToolContext) -> str:
@@ -967,11 +946,17 @@ SANDBOX_SHELL = Tool(
 )
 SANDBOX_GUI = Tool(
     name="sandbox_gui",
-    description="Muove il mouse e clicca (x,y), scrive testo o preme un tasto sullo schermo del computer isolato.",
+    description=("Agisce sullo schermo del computer isolato: click (x,y), scrittura di testo o tasto. "
+                  "Dopo ogni azione fa da solo uno screenshot e te lo descrive col modello vision, "
+                  "cosi' vedi l'effetto e decidi il passo dopo (look=false per saltarlo). "
+                  "Coordinate in pixel dello schermo virtuale (1280x800 salvo diversa impostazione); "
+                  "le coordinate lette da un modello vision sono stime: verifica dopo il click."),
     parameters={"type": "object", "properties": {
         "action": {"type": "string", "description": "click, type o key"},
         "x": {"type": "integer"}, "y": {"type": "integer"},
-        "text": {"type": "string", "description": "testo da scrivere o tasto (es. Return)"}},
+        "text": {"type": "string", "description": "testo da scrivere o tasto (es. Return)"},
+        "look": {"type": "boolean", "description": "false = non guardare lo schermo dopo l'azione"},
+        "question": {"type": "string", "description": "cosa cercare nello screenshot (facoltativa)"}},
         "required": ["action"]},
     run=_sandbox_gui,
 )
@@ -1001,25 +986,13 @@ SCREEN_LOOK = Tool(
     parameters={"type": "object", "properties": {"question": {"type": "string"}}, "required": []},
     run=_screen_look,
 )
-CAMERA_LOOK = Tool(
-    name="camera_look",
-    description=("Scatta UN fotogramma dalla webcam di Fred e lo descrive. Solo se Fred ha acceso la "
-                 "webcam (/vision camera on) e solo su sua richiesta; ogni scatto chiede conferma. "
-                 "Mai in background. Non salvare l'immagine (keep) a meno che Fred lo chieda."),
-    parameters={"type": "object", "properties": {
-        "question": {"type": "string"},
-        "keep": {"type": "boolean", "description": "salva il fotogramma solo se Fred lo chiede"}},
-        "required": []},
-    run=_camera_look,
-)
-
 
 ALL_TOOLS: tuple[Tool, ...] = (READ_FILE, WRITE_FILE, LIST_DIR, SHELL,
                                WEB_SEARCH, FETCH_URL, PYTHON_EXEC, GOOGLE_READ,
                                CONNECTOR_READ, CONNECTOR_WRITE,
                                ADMIN_SHELL, ADMIN_WRITE, ADMIN_ROLLBACK,
                                SANDBOX_SHELL, SANDBOX_GUI, SANDBOX_SCREENSHOT,
-                               DESCRIBE_IMAGE, SCREEN_LOOK, CAMERA_LOOK,
+                               DESCRIBE_IMAGE, SCREEN_LOOK,
                                SCHEDULE_JOB, PROACTIVE_FEEDBACK, SAVE_SKILL,
                                PROPOSE_TOOL)
 TOOLS_BY_NAME: dict[str, Tool] = {t.name: t for t in ALL_TOOLS}
