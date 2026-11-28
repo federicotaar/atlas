@@ -17,7 +17,7 @@ grep -q 'local_password' /tmp/modes.json || { echo 'modes NON locali: il sidecar
 # piu' in alto nella pagina.
 click_word() {
   local png="$1" word="$2"
-  convert "$png" -negate /tmp/ocr-click.png
+  convert "$png" -negate -resize 200% /tmp/ocr-click.png
   local geo
   geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
     awk -F'\t' -v w="$word" 'NR>1 && $12 == w {print $7" "$8" "$9" "$10; exit}')
@@ -28,8 +28,9 @@ click_word() {
   fi
   [ -n "$geo" ] || { echo "E2E UI: parola '$word' NON trovata via OCR" >&2; return 1; }
   set -- $geo
-  echo "click_word '$word' -> x=$1 y=$2 w=$3 h=$4"
-  xdotool mousemove $(( $1 + $3 / 2 )) $(( $2 + $4 / 2 )) click 1
+  echo "click_word '$word' -> x=$1 y=$2 w=$3 h=$4 (OCR 200%)"
+  # coordinate OCR su immagine al 200%: tornare a pixel schermo
+  xdotool mousemove $(( ($1 + $3 / 2) / 2 )) $(( ($2 + $4 / 2) / 2 )) click 1
 }
 # OCR onesto (tesseract): la prova e' quel che si VEDE nel frame.
 ocr_has() {
