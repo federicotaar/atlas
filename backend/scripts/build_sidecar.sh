@@ -30,6 +30,8 @@ pyinstaller --onefile --name "atlas-backend-${TARGET}" \
   --paths . \
   --hidden-import sqlite_vec \
   --collect-all sqlite_vec \
+  --collect-data tzdata \
+  --hidden-import tzdata \
   --collect-submodules app \
   --add-data "../config/providers.yaml:config" \
   "${UI_ARGS[@]}" \
