@@ -38,7 +38,7 @@ SENDER = "webui"
 PAGE = """<!doctype html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ATLAS</title>
+<title>Instinctt</title>
 <style>
 :root{color-scheme:dark}
 body{margin:0;background:#0d1117;color:#e6edf3;font:15px/1.5 system-ui,sans-serif;
@@ -64,7 +64,7 @@ button:hover{background:#30363d}
 #stop{color:#f85149}
 </style></head><body>
 <header><button id="back" title="Torna alla dashboard" style="display:none">Indietro</button>
-ATLAS <span id="st">pronto</span>
+Instinctt <span id="st">pronto</span>
 <button id="gear" title="Provider e chiavi" style="float:right">&#9881;</button>
 </header>
 <div id="cfg" style="display:none;padding:12px 16px;border-bottom:1px solid #30363d">
@@ -93,7 +93,7 @@ ATLAS <span id="st">pronto</span>
 </div>
 <div id="log"></div>
 <div id="bar">
-<input id="in" placeholder="Scrivi ad ATLAS... (invio per inviare)" autofocus>
+<input id="in" placeholder="Scrivi a Instinctt... (invio per inviare)" autofocus>
 <button id="stop" title="Annulla il task in corso">stop</button>
 <button id="send">invia</button>
 </div>
