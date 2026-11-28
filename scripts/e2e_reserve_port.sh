@@ -87,13 +87,14 @@ ocr_has() {
 # Clicca al centro della prima parola trovata via OCR (coordinate TSV).
 click_word() {
   local png="$1" word="$2"
-  convert "$png" -negate /tmp/ocr-click.png
+  convert "$png" -negate -resize 200% /tmp/ocr-click.png
   local geo
   geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
     awk -F'\t' -v w="$word" 'NR>1 && tolower($12) ~ tolower(w) {print $7" "$8" "$9" "$10; exit}')
   [ -n "$geo" ] || { echo "E2E riserva: parola '$word' NON trovata via OCR" >&2; return 1; }
   set -- $geo
-  xdotool mousemove $(( $1 + $3 / 2 )) $(( $2 + $4 / 2 )) click 1
+  # coordinate OCR su immagine al 200%: tornare a pixel schermo
+  xdotool mousemove $(( ($1 + $3 / 2) / 2 )) $(( ($2 + $4 / 2) / 2 )) click 1
 }
 
 # --- UI: registrazione = prova che il frontend parla con 8100 ---------------
