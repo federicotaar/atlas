@@ -24,11 +24,13 @@ class FakeHttp:
 
 ENV = {"ATLAS_GITHUB_TOKEN": "ghp_secret", "ATLAS_HOMEASSISTANT_TOKEN": "ha_secret",
        "ATLAS_HOMEASSISTANT_URL": "http://ha.local:8123/", "ATLAS_SLACK_TOKEN": "xoxb-s",
-       "ATLAS_NOTION_TOKEN": "ntn_s", "ATLAS_LINEAR_TOKEN": "lin_s"}
+       "ATLAS_NOTION_TOKEN": "ntn_s", "ATLAS_LINEAR_TOKEN": "lin_s", "ATLAS_GOOGLE_TOKEN": "ya29.s",
+       "ATLAS_DISCORD_TOKEN": "d_s", "ATLAS_SPOTIFY_TOKEN": "sp_s", "ATLAS_DROPBOX_TOKEN": "db_s"}
 
 
 def test_registry_and_status():
-    assert set(CONNECTORS) == {"github", "homeassistant", "slack", "notion", "linear"}
+    assert set(CONNECTORS) == {"github", "google", "homeassistant", "slack", "notion", "linear",
+                              "discord", "spotify", "dropbox"}
     lines = status_lines({})
     assert all("non collegato" in line for line in lines)
     assert all("collegato" in line and "non" not in line.split(":")[1]
