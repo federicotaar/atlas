@@ -14,6 +14,14 @@ conferma**, anche in modalita' yolo. Solo piani gratuiti: nessun servizio a paga
 | Slack | `ATLAS_SLACK_TOKEN` (bot token) | canali, ultimi messaggi | pubblicare un messaggio |
 | Notion | `ATLAS_NOTION_TOKEN` (integrazione interna) | ricerca nelle pagine condivise con l'integrazione | commento su una pagina |
 | Linear | `ATLAS_LINEAR_TOKEN` (chiave personale) | ultime issue | commento su una issue |
+| Google | `ATLAS_GOOGLE_TOKEN` (access token OAuth, dura circa 1 ora) oppure `ATLAS_GOOGLE_CLIENT_ID` + `ATLAS_GOOGLE_CLIENT_SECRET` + `ATLAS_GOOGLE_REFRESH_TOKEN` (rinnovo automatico) | Calendar (prossimi eventi), Drive (ricerca per nome), Docs (testo), Sheets (intervalli), Tasks, Classroom (corsi e compiti) | creare un evento di Calendar, aggiungere un'attivita' in Tasks |
+| Discord | `ATLAS_DISCORD_TOKEN` (bot token del tuo bot) | canali di un server, ultimi messaggi | scrivere un messaggio |
+| Spotify | `ATLAS_SPOTIFY_TOKEN` (access token) | brano in riproduzione, brani piu' ascoltati | pausa (serve Spotify Premium) |
+| Dropbox | `ATLAS_DROPBOX_TOKEN` (token della tua app) | elenco cartelle, ricerca per nome | creare una cartella |
+
+### Google: come collegarlo (gratis, solo tu)
+
+Crea un progetto nella Google Cloud Console, abilita le API che ti servono (Calendar, Drive, Docs, Sheets, Tasks, Classroom), crea un client OAuth e lascia l'app in modalita' test con te come utente di prova: niente verifica, nessun costo. In modalita' test il refresh token scade dopo 7 giorni e va rifatto. Gmail non e' incluso. Keep e Foto non sono fattibili (vedi README).
 
 I nomi delle variabili iniziano con `ATLAS_` di proposito (compatibilita' con le installazioni esistenti).
 I token stanno solo nel `.env` locale: non finiscono nel codice, nei log o nelle risposte.
@@ -30,5 +38,4 @@ Gli argomenti che finiscono in un percorso (repo, entity_id, ...) vanno validati
 
 ## Non ancora fatto
 
-Google (Calendar in scrittura, Drive, Docs, Sheets, Tasks, Classroom...), Discord, Spotify, Dropbox:
-vedi l'elenco "In arrivo" nel README. La verifica reale con account veri richiede il tuo via libera.
+Controllo del browser (Playwright) e file fuori dal workspace nelle cartelle che autorizzi: vedi l'elenco "In arrivo" nel README. La verifica reale con account veri di tutti i connettori richiede il tuo via libera.
