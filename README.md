@@ -37,12 +37,13 @@ Instinctt è un assistente personale che gira sul tuo computer. Memoria e dati r
 - **Memoria e abitudini**: memoria locale con ricerca, grafo, previsioni, controfattuali, macchina del tempo; abitudini apprese (spegnibili); brief mattutino, riepilogo, ore silenziose.
 - **Sicurezza**: modalità ask / auto-safe / yolo, registro delle azioni con rollback, backup automatici, filtro dei segreti.
 
-**In arrivo** (fattibile, gratis e locale, non ancora costruito). Prima un'**infrastruttura comune dei connettori**: un'unica interfaccia standard (nome, permessi, token nel `.env` locale, azioni di lettura libere, azioni di scrittura sempre con conferma tramite l'Action Engine), così aggiungere un servizio costa poco. Poi i connettori, in quest'ordine di valore:
+**Connettori, costruiti**: l'**infrastruttura comune** (un'interfaccia standard: nome, permessi, token nel `.env` locale, azioni di lettura libere, azioni di scrittura sempre con conferma, anche in modalità yolo) e i primi cinque connettori: **GitHub** (issue e PR in lettura), **Home Assistant** (stati in lettura, servizi con conferma), **Slack**, **Notion**, **Linear**. Dettagli in `docs/CONNECTORS.md`. Provati solo con test automatici su risposte simulate, **non con account veri**: servono i tuoi token (`ATLAS_GITHUB_TOKEN`, `ATLAS_HOMEASSISTANT_TOKEN` e `ATLAS_HOMEASSISTANT_URL`, `ATLAS_SLACK_TOKEN`, `ATLAS_NOTION_TOKEN`, `ATLAS_LINEAR_TOKEN`).
+
+**In arrivo** (fattibile, gratis e locale, non ancora costruito), in quest'ordine di valore:
 
 1. **Google con un solo accesso OAuth**: scrittura su Calendar con conferma; lettura di Drive, Docs, Sheets, Slides; Tasks; Classroom; Contatti; YouTube (quota giornaliera gratuita); Forms. Gmail: lettura e bozze, **mai invio** salvo tua richiesta. Tutte queste API sono gratuite. Attenzione: Gmail e Drive completo sono permessi "ristretti" di Google; per uso personale l'app resta in modalità test con te come utente di prova (nessun costo, nessuna verifica), ma in quella modalità Google fa scadere il collegamento ogni 7 giorni. Pubblicarla richiederebbe verifica e un audit di sicurezza a pagamento: non lo facciamo.
-2. **GitHub** (token personale, lettura di issue e PR), **Home Assistant** (API REST/WebSocket locale con un token che crei tu: stati in lettura, servizi con conferma), **Slack**, **Notion**, **Linear**.
-3. **Discord**, **Spotify**, **Dropbox**, altri servizi con API gratuita.
-4. **Controllo del browser** (Playwright, in locale) e **file fuori dal workspace** solo nelle cartelle che autorizzi.
+2. **Discord**, **Spotify**, **Dropbox**, altri servizi con API gratuita.
+3. **Controllo del browser** (Playwright, in locale) e **file fuori dal workspace** solo nelle cartelle che autorizzi.
 
 Non fattibili per il tuo account personale: **Google Keep** (la sua API è solo per amministratori Workspace) e **Google Foto** (dal 2025 le app vedono solo ciò che hanno creato loro, non la tua libreria). Servizi a pagamento vengono segnalati e non usati. iMessage: in arrivo, solo su Mac (serve un Mac). Il controllo del PC solo se lo chiedi, con conferme. Nessun connettore accede a un tuo account senza il tuo via libera esplicito.
 
