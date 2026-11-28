@@ -209,6 +209,8 @@ def _mount_agent(asgi_app, data_dir: Path):
         from .webui import AgentAlreadyRunning, build_webui_stack
 
         dotenv = load_dotenv(workspace / ".env")  # provisioning via app
+        from .agent import secrets_store
+        secrets_store.load_into_env()
         config_path = _agent_config(workspace)
         registry = ProviderRegistry.from_file(config_path)
         # Se nessun provider e' usabile (installazione pulita, nessuna
