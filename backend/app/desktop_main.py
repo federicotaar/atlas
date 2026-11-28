@@ -256,7 +256,7 @@ def _mount_agent(asgi_app, data_dir: Path):
             secrets=SecretFilter(secret_values), out=lambda m: print(m))
     except AgentAlreadyRunning:
         mount_notice("Agente gia' attivo",
-                     "L'agente ATLAS su questo workspace e' gia' in esecuzione "
+                     "L'agente Instinctt su questo workspace e' gia' in esecuzione "
                      "(CLI o web UI). Chiudi l'altra istanza per usarlo qui.")
         return None
     except Exception as exc:  # noqa: BLE001 - il backend v2 deve comunque partire
