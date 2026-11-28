@@ -81,7 +81,7 @@ shot() {
   exit 1
 }
 ocr_has() {
-  convert "$1" -negate /tmp/ocr-reserve.png
+  convert "$1" -negate -resize 200% /tmp/ocr-reserve.png
   tesseract /tmp/ocr-reserve.png stdout 2>/dev/null | grep -qi "$2"
 }
 # Clicca al centro della prima parola trovata via OCR (coordinate TSV).
