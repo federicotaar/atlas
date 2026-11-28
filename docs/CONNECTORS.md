@@ -46,3 +46,7 @@ Gli argomenti che finiscono in un percorso (repo, entity_id, ...) vanno validati
 ## Non ancora fatto
 
 La verifica reale con account veri di tutti i connettori richiede il tuo via libera.
+
+
+## Collegamento in chat
+I servizi si collegano dicendolo all'agente (`connect_service`), con link sicuro monouso e store locale dei segreti: vedi `docs/CONNECT.md`. Le variabili `ATLAS_*` restano valide; l'interfaccia e' opzionale.
