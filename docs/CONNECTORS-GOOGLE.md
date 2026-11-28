@@ -4,8 +4,8 @@ Fase 4 della specifica: "Primo connettore di sola lettura (calendario), poi
 bozze email." I connettori fittizi restano per i test; quelli reali usano
 OAuth gratuito e token cifrati (spec sicurezza: mai in chiaro, mai nei log).
 
-**Opzionali.** ATLAS funziona senza account Google: i connettori reali si
-attivano solo se chi installa ATLAS collega il PROPRIO account Google,
+**Opzionali.** Instinctt funziona senza account Google: i connettori reali si
+attivano solo se chi installa Instinctt collega il PROPRIO account Google,
 seguendo il setup qui sotto sulla propria macchina. Nessun account viene
 collegato dall'installazione di base.
 
@@ -17,7 +17,7 @@ collegato dall'installazione di base.
   `gmail.compose`, livello 1); annullare l'azione elimina la bozza. **Non esiste alcuna operazione di invio nel
   codice.** Nota sul permesso: lo scope Google `gmail.compose` e definito
   da Google come "Gestisci bozze e invia email", quindi il consenso OAuth
-  mostra anche l'invio; ATLAS non lo usa mai (nessuna chiamata di invio
+  mostra anche l'invio; Instinctt non lo usa mai (nessuna chiamata di invio
   esiste nel codice e i test lo verificano).
 - I token (access + refresh) sono cifrati con Fernet in
   `connector_credentials` usando `ATLAS_CREDENTIALS_KEY`. Senza chiave il
@@ -25,7 +25,7 @@ collegato dall'installazione di base.
 
 ## Setup (opzionale, gratuito, circa 10 minuti, sul tuo account Google)
 
-Chi installa ATLAS e vuole i connettori reali esegue questi passaggi con il
+Chi installa Instinctt e vuole i connettori reali esegue questi passaggi con il
 proprio account Google, sulla propria macchina. Client ID e secret restano
 nel `.env` locale: non vanno mai in chat, nel repo o in un sito pubblico.
 
@@ -36,7 +36,7 @@ nel `.env` locale: non vanno mai in chat, nel repo o in un sito pubblico.
    (gratuita, max 100 utenti di test) con la tua email tra i test user.
 4. Credenziali -> "Crea ID client OAuth" -> **Applicazione web**, URI di
    reindirizzamento: `http://127.0.0.1:8000/connectors/google/callback`.
-5. Nel `.env` di ATLAS (solo sulla tua macchina):
+5. Nel `.env` di Instinctt (solo sulla tua macchina):
    ```
    ATLAS_GOOGLE_CLIENT_ID=...apps.googleusercontent.com
    ATLAS_GOOGLE_CLIENT_SECRET=...
@@ -46,7 +46,7 @@ nel `.env` locale: non vanno mai in chat, nel repo o in un sito pubblico.
 ## Uso
 
 1. `GET /connectors/google/auth-url?scope_set=calendar` (o `gmail`) con il
-   token ATLAS -> apri `auth_url` nel browser e concedi.
+   token Instinctt -> apri `auth_url` nel browser e concedi.
 2. Google torna su `/connectors/google/callback`: token cifrati salvati,
    connettore autorizzato.
 3. Azioni: `google_calendar.list_events` (livello 0),
@@ -67,4 +67,4 @@ firmato, scadenza, fail-closed senza chiave), cifratura round-trip e chiave
 sbagliata, mapping eventi, bozza + annullamento, isolamento utenti, 401/403.
 Le chiamate Google sono sostituite con monkeypatch e fixture sintetiche:
 nessun account reale viene toccato in CI. La validazione con account reale
-resta un passaggio manuale e volontario di chi installa ATLAS.
+resta un passaggio manuale e volontario di chi installa Instinctt.
