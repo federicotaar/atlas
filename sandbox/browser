@@ -1,0 +1,5 @@
+#!/bin/sh
+# Chromium di Playwright (come root nel container serve --no-sandbox).
+exe=$(find /opt/pw-browsers -name chrome -type f 2>/dev/null | head -1)
+[ -n "$exe" ] || { echo "chromium non trovato"; exit 1; }
+exec "$exe" --no-sandbox --disable-dev-shm-usage "$@"
