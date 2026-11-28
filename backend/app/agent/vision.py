@@ -9,7 +9,6 @@ risposta dichiara dove e' stata elaborata.
 
 Schermo: `capture_screen` esiste ma lo strumento che lo usa si attiva solo con
 l'interruttore di Fred (/vision screen on); mai catture in background.
-Webcam: non presente (previsto piu' avanti).
 """
 from __future__ import annotations
 
@@ -202,37 +201,3 @@ def capture_screen(dest_dir: Path,
     raise VisionError("nessuno strumento di screenshot disponibile o funzionante "
                       "(Ubuntu: `sudo apt install gnome-screenshot` o `scrot`; "
                       "su Wayland serve gnome-screenshot o grim)")
-
-
-# --- webcam ---------------------------------------------------------------------
-
-_CAMERA_CMDS = (
-    ("imagesnap", ["imagesnap", "-q", "{f}"]),
-    ("fswebcam", ["fswebcam", "-q", "--no-banner", "-r", "1280x720", "{f}"]),
-    ("ffmpeg", ["ffmpeg", "-loglevel", "error", "-y", "-f", "v4l2", "-i", "/dev/video0",
-                "-frames:v", "1", "{f}"]),
-)
-
-
-def capture_camera(dest_dir: Path,
-                   runner: Callable[[list[str]], int] | None = None,
-                   which: Callable[[str], str | None] | None = None) -> Path:
-    """UN solo fotogramma dalla webcam, su richiesta. Nessuna registrazione continua."""
-    import shutil
-    which = which or shutil.which
-    run = runner or (lambda argv: subprocess.run(argv, capture_output=True, timeout=30,
-                                                 stdin=subprocess.DEVNULL).returncode)
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / "webcam-ultimo.jpg"     # un solo file, sovrascritto ad ogni scatto
-    for exe, argv in _CAMERA_CMDS:
-        if which(exe) is None:
-            continue
-        dest.unlink(missing_ok=True)
-        try:
-            rc = run([a.replace("{f}", str(dest)) for a in argv])
-        except (OSError, subprocess.SubprocessError):
-            continue
-        if rc == 0 and dest.exists() and dest.stat().st_size > 0:
-            return dest
-    raise VisionError("nessuna webcam utilizzabile (Ubuntu: `sudo apt install fswebcam`; "
-                      "macOS: `brew install imagesnap`; controlla che nessun'altra app la usi)")
