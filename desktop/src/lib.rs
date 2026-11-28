@@ -1,4 +1,6 @@
-//! ATLAS desktop: avvia il backend Python come sidecar e lo ferma all'uscita.
+//! Instinctt desktop: avvia il backend Python come sidecar, SENZA finestra: la
+//! dashboard e' servita dal backend su http://127.0.0.1:<porta>/ e si apre nel
+//! browser predefinito. Il sidecar si ferma all'uscita del launcher.
 //!
 //! Regole porte (requisito di progetto: mai toccare server che non avviamo noi):
 //! - se 127.0.0.1:8000 risponde gia' come istanza ATLAS COMPATIBILE
@@ -13,7 +15,7 @@
 //! - chiudiamo solo il processo che abbiamo avviato noi.
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use tauri::{Emitter, Manager};
+use tauri::Manager;
 use tauri_plugin_shell::ShellExt;
 
 const PORT_CANDIDATES: [u16; 10] = [8000, 8100, 8101, 8102, 8103, 8104, 8105, 8106, 8107, 8108];
@@ -81,16 +83,88 @@ fn wait_health(port: u16) -> bool {
     false
 }
 
+/// Apre l'URL nel browser predefinito (nessuna dipendenza extra, nessuna console su Windows).
+fn open_browser(url: &str) {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let r = std::process::Command::new("cmd")
+            .args(["/C", "start", "", url])
+            .creation_flags(0x0800_0000)
+            .spawn();
+        eprintln!("[instinctt] apertura browser: {r:?}");
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let r = std::process::Command::new("open").arg(url).spawn();
+        eprintln!("[instinctt] apertura browser: {r:?}");
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let r = std::process::Command::new("xdg-open").arg(url).spawn();
+        eprintln!("[instinctt] apertura browser: {r:?}");
+    }
+}
+
+/// Ferma il sidecar avviato da noi (mai un'istanza riusata).
+fn stop_sidecar(app: &tauri::AppHandle) {
+    let Some(state) = app.try_state::<Sidecar>() else {
+        return;
+    };
+    let child = state.0.lock().ok().and_then(|mut g| g.take());
+    if let Some(child) = child {
+        let pid = child.pid();
+        eprintln!("[instinctt] uscita: SIGTERM al bootloader pid {pid}");
+        // Prima SIGTERM: il bootloader PyInstaller lo inoltra al server Python
+        // figlio (SIGKILL non e' inoltrabile). Solo sul processo avviato da noi.
+        #[cfg(target_os = "windows")]
+        {
+            let _ = std::process::Command::new("taskkill")
+                .args(["/T", "/F", "/PID", &pid.to_string()])
+                .status();
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = std::process::Command::new("kill")
+                .args(["-TERM", &pid.to_string()])
+                .status();
+            std::thread::sleep(std::time::Duration::from_millis(800));
+        }
+        let r = child.kill();
+        eprintln!("[instinctt] uscita: kill bootloader -> {r:?}");
+    } else {
+        eprintln!("[instinctt] uscita: nessun sidecar avviato da noi");
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .setup(|app| {
+            // Default: nessuna finestra, la dashboard si apre nel browser.
+            // INSTINCTT_WINDOW=1 riporta la finestra desktop (usata dai test CI
+            // che guidano la UI via xdotool/OCR).
+            let window_mode = std::env::var("INSTINCTT_WINDOW").as_deref() == Ok("1");
+            if window_mode {
+                tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
+                    .title("Instinctt")
+                    .inner_size(1100.0, 760.0)
+                    .min_inner_size(800.0, 560.0)
+                    .build()?;
+            }
             // 1) Un'istanza compatibile gia' attiva (avviata dall'utente o da
             //    un altro avvio dell'app) viene riusata: niente da chiudere.
             for port in PORT_CANDIDATES {
                 if probe(port) == Probe::AtlasCompatible {
-                    app.manage(Sidecar(Mutex::new(None)));
+                    if window_mode {
+                        app.manage(Sidecar(Mutex::new(None)));
+                        return Ok(());
+                    }
+                    // Istanza gia' attiva: riapri solo la dashboard e esci, cosi'
+                    // non resta un secondo launcher invisibile.
+                    open_browser(&format!("http://127.0.0.1:{port}/"));
+                    app.handle().exit(0);
                     return Ok(());
                 }
             }
@@ -102,11 +176,13 @@ pub fn run() {
                 .copied()
                 .find(|&p| probe(p) == Probe::Nothing);
             let Some(port) = free_port else {
-                app.handle().emit(
-                    "backend-port-busy",
-                    "Nessuna porta libera tra 8000 e 8108: chiudi un'istanza di ATLAS o il servizio che le occupa",
-                )?;
+                eprintln!(
+                    "Nessuna porta libera tra 8000 e 8108: chiudi un'istanza di Instinctt o il servizio che le occupa"
+                );
                 app.manage(Sidecar(Mutex::new(None)));
+                if !window_mode {
+                    app.handle().exit(1);
+                }
                 return Ok(());
             };
             if port != 8000 {
@@ -132,6 +208,7 @@ pub fn run() {
             let (mut rx, child) = sidecar.spawn().expect("avvio sidecar fallito");
             app.manage(Sidecar(Mutex::new(Some(child))));
             // Drena stdout/stderr del sidecar: errori di avvio visibili, mai morte silenziosa.
+            let drain_handle = app.handle().clone();
             std::thread::spawn(move || {
                 while let Some(event) = rx.blocking_recv() {
                     use tauri_plugin_shell::process::CommandEvent;
@@ -144,6 +221,10 @@ pub fn run() {
                         }
                         CommandEvent::Terminated(status) => {
                             eprintln!("[sidecar] terminato: {:?}", status);
+                            // Senza finestra il launcher non ha piu' motivo di vivere.
+                            if !window_mode {
+                                drain_handle.exit(0);
+                            }
                             break;
                         }
                         _ => {}
@@ -153,45 +234,25 @@ pub fn run() {
 
             let handle = app.handle().clone();
             std::thread::spawn(move || {
-                if !wait_health(port) {
-                    eprintln!("ATLAS backend non risponde su 127.0.0.1:{port} entro 30s");
-                    let _ = handle.emit("backend-failed", ());
+                if wait_health(port) {
+                    if window_mode {
+                        return;
+                    }
+                    open_browser(&format!("http://127.0.0.1:{port}/"));
+                } else {
+                    eprintln!("Instinctt backend non risponde su 127.0.0.1:{port} entro 30s");
+                    if !window_mode {
+                        handle.exit(1);
+                    }
                 }
             });
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { .. } = event {
-                // Solo il processo avviato da noi; un'istanza riusata resta viva.
-                let state = window.state::<Sidecar>();
-                let child = state.0.lock().ok().and_then(|mut g| g.take());
-                if let Some(child) = child {
-                    let pid = child.pid();
-                    eprintln!("[atlas] chiusura finestra: SIGTERM al bootloader pid {pid}");
-                    // Prima SIGTERM: il bootloader PyInstaller lo inoltra al
-                    // server Python figlio (SIGKILL non e' inoltrabile). Solo
-                    // sul processo avviato da noi; un'istanza riusata non e'
-                    // mai nello state e resta intoccata.
-                    #[cfg(target_os = "windows")]
-                    {
-                        let _ = std::process::Command::new("taskkill")
-                            .args(["/T", "/F", "/PID", &pid.to_string()])
-                            .status();
-                    }
-                    #[cfg(not(target_os = "windows"))]
-                    {
-                        let _ = std::process::Command::new("kill")
-                            .args(["-TERM", &pid.to_string()])
-                            .status();
-                        std::thread::sleep(std::time::Duration::from_millis(800));
-                    }
-                    let r = child.kill();
-                    eprintln!("[atlas] chiusura finestra: kill bootloader -> {r:?}");
-                } else {
-                    eprintln!("[atlas] chiusura finestra: nessun sidecar avviato da noi");
-                }
+        .build(tauri::generate_context!())
+        .expect("errore nella costruzione del launcher Instinctt")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                stop_sidecar(app);
             }
-        })
-        .run(tauri::generate_context!())
-        .expect("error while running ATLAS desktop");
+        });
 }
