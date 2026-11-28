@@ -18,7 +18,9 @@ from typing import Callable
 
 # File sigillati se esistono all'avvio (relativi al root del repo).
 SEALED_REPO_FILES = ("backend/app/agent/safety.py", "backend/app/agent/permissions.py",
-                      "backend/app/agent/controls.py")
+                      "backend/app/agent/controls.py",
+                      "backend/app/agent/secrets_store.py", "backend/app/agent/securelink.py",
+                      "backend/app/agent/connect.py")
 
 
 class SealGuard:
