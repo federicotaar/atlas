@@ -33,7 +33,7 @@ click_word() {
 }
 # OCR onesto (tesseract): la prova e' quel che si VEDE nel frame.
 ocr_has() {
-  convert "$1" -negate /tmp/ocr-work.png
+  convert "$1" -negate -resize 200% /tmp/ocr-work.png
   tesseract /tmp/ocr-work.png stdout 2>/dev/null | grep -qi "$2"
 }
 echo 'modes desktop OK'
