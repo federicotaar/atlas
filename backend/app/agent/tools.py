@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -889,6 +890,32 @@ def _screen_look(args: dict[str, Any], ctx: ToolContext) -> str:
     return f"[schermata catturata ora: {path.name}]\n" + _look(path.read_bytes(), str(args.get("question", "")))
 
 
+def _camera_look(args: dict[str, Any], ctx: ToolContext) -> str:
+    """Un fotogramma dalla webcam, solo con l'interruttore; l'immagine e' temporanea."""
+    import shutil
+
+    from .controls import CONTROLS
+    from .vision import VisionError, capture_camera
+    if not CONTROLS.camera:
+        return "errore: la webcam e' spenta (la accende Fred con /vision camera on)"
+    folder = ctx.workspace / "data" / "vision"
+    try:
+        path = capture_camera(folder)
+    except VisionError as exc:
+        return f"errore: {exc}"
+    note = f"[fotogramma webcam scattato ora: {path}, ti viene mostrato; "
+    if args.get("keep") is True:
+        kept = folder / time.strftime("webcam-%Y%m%d-%H%M%S.jpg")
+        shutil.copyfile(path, kept)
+        note += f"salvato su richiesta di Fred come {kept.name}]\n"
+    else:
+        note += "non salvato: viene cancellato dopo la descrizione, o spegnendo la webcam]\n"
+    result = _look(path.read_bytes(), str(args.get("question", "")))
+    if args.get("keep") is not True:
+        path.unlink(missing_ok=True)
+    return note + result
+
+
 def _sandbox_screenshot(args: dict[str, Any], ctx: ToolContext) -> str:
     from .sandbox import SandboxError
     try:
@@ -974,6 +1001,17 @@ SCREEN_LOOK = Tool(
     parameters={"type": "object", "properties": {"question": {"type": "string"}}, "required": []},
     run=_screen_look,
 )
+CAMERA_LOOK = Tool(
+    name="camera_look",
+    description=("Scatta UN fotogramma dalla webcam di Fred e lo descrive. Solo se Fred ha acceso la "
+                 "webcam (/vision camera on) e solo su sua richiesta; ogni scatto chiede conferma. "
+                 "Mai in background. Non salvare l'immagine (keep) a meno che Fred lo chieda."),
+    parameters={"type": "object", "properties": {
+        "question": {"type": "string"},
+        "keep": {"type": "boolean", "description": "salva il fotogramma solo se Fred lo chiede"}},
+        "required": []},
+    run=_camera_look,
+)
 
 
 ALL_TOOLS: tuple[Tool, ...] = (READ_FILE, WRITE_FILE, LIST_DIR, SHELL,
@@ -981,7 +1019,7 @@ ALL_TOOLS: tuple[Tool, ...] = (READ_FILE, WRITE_FILE, LIST_DIR, SHELL,
                                CONNECTOR_READ, CONNECTOR_WRITE,
                                ADMIN_SHELL, ADMIN_WRITE, ADMIN_ROLLBACK,
                                SANDBOX_SHELL, SANDBOX_GUI, SANDBOX_SCREENSHOT,
-                               DESCRIBE_IMAGE, SCREEN_LOOK,
+                               DESCRIBE_IMAGE, SCREEN_LOOK, CAMERA_LOOK,
                                SCHEDULE_JOB, PROACTIVE_FEEDBACK, SAVE_SKILL,
                                PROPOSE_TOOL)
 TOOLS_BY_NAME: dict[str, Tool] = {t.name: t for t in ALL_TOOLS}
