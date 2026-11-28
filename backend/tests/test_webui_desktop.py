@@ -76,7 +76,7 @@ def test_page_and_api_work_mounted_under_prefix(tmp_path):
     client = TestClient(parent)
 
     page = client.get("/agent/")
-    assert page.status_code == 200 and "ATLAS" in page.text
+    assert page.status_code == 200 and "Instinctt" in page.text
     # URL relativi: il montaggio sotto /agent non rompe le chiamate API
     assert "fetch('api/state')" in page.text
     assert "fetch('/api/state')" not in page.text
