@@ -26,7 +26,7 @@ Permette all'agente di fare cose da amministratore sul PC vero: shell completa, 
 - Immagini: modello locale Ollama per default (`ATLAS_VISION_MODEL`, default `qwen2.5vl:3b`; `ollama pull qwen2.5vl:3b`). Se entri in 4 GB di VRAM non e' verificato.
 - **Privacy:** le immagini restano sul PC. Vanno a un cloud (Gemini, OpenAI, Anthropic, OpenRouter, in quest'ordine) solo se imposti `ATLAS_VISION_CLOUD=1` **e** esiste una chiave. Ogni risposta dice dove e' stata elaborata.
 - Schermo: `/vision screen on` (solo locale). Poi l'agente puo' chiedere una schermata, che ti viene mostrata come richiesta di conferma. Mai catture in background. Backend: screencapture, gnome-screenshot, grim, spectacle, scrot, import (non verificati).
-- Webcam: non ancora.
+- Webcam: `/vision camera on` (solo locale, spenta di default). UN fotogramma per volta, mai video ne' catture in background. **Ogni scatto chiede conferma, anche in yolo.** Il fotogramma e' descritto da un modello locale (cloud solo con `ATLAS_VISION_CLOUD=1` e una chiave, e lo dice). Non viene salvato: il file temporaneo `data/vision/webcam-ultimo.jpg` e' cancellato dopo la descrizione; si salva una copia solo se lo chiedi. Strumenti: imagesnap (macOS), fswebcam o ffmpeg/v4l2 (Linux); **non verificati su una webcam reale**. `/vision camera off` da qualsiasi canale.
 
 ## 3. Computer isolato (`/sandbox on`)
 
