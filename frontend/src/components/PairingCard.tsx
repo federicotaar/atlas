@@ -1,5 +1,5 @@
 /** Richieste di pairing dei canali dell'agente (Telegram/WhatsApp).
- *  Chi scrive ad ATLAS senza essere in allowlist non riceve MAI risposta:
+ *  Chi scrive ad Instinctt senza essere in allowlist non riceve MAI risposta:
  *  qui il proprietario vede la richiesta e decide. L'approvazione avviene
  *  solo da questa superficie locale autenticata, mai dalla chat. */
 import { useEffect, useRef, useState } from "react";
@@ -63,7 +63,7 @@ export default function PairingCard() {
       {items === null && <p className="muted">Caricamento…</p>}
       {items !== null && items.length === 0 && (
         <p className="muted">
-          Nessuna richiesta in sospeso. Chi scrive ad ATLAS senza essere
+          Nessuna richiesta in sospeso. Chi scrive ad Instinctt senza essere
           approvato non riceve risposta e compare qui.
         </p>
       )}
@@ -75,7 +75,7 @@ export default function PairingCard() {
             {r.display ? <>{r.display} (<code>{r.sender}</code>)</> : <code>{r.sender}</code>}
             <div className="muted">
               {new Date(r.ts * 1000).toLocaleString("it-IT")} — approva solo
-              se riconosci il contatto: da quel momento ATLAS gli risponde.
+              se riconosci il contatto: da quel momento Instinctt gli risponde.
             </div>
             <div className="row">
               <button className="primary" disabled={busy === key}
