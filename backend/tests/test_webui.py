@@ -89,7 +89,7 @@ def wait_idle(session, timeout=5.0):
 def test_index_serves_page(tmp_path):
     client, _, _ = make_client(tmp_path, [])
     r = client.get("/")
-    assert r.status_code == 200 and "ATLAS" in r.text and "<script>" in r.text
+    assert r.status_code == 200 and "Instinctt" in r.text and "<script>" in r.text
 
 
 def test_chat_runs_task_and_stores_history(tmp_path):
