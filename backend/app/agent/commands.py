@@ -161,10 +161,107 @@ def _handle_tools(line: str, cc: CommandContext) -> bool:
     return True
 
 
+def _handle_admin(line: str, cc: CommandContext) -> bool:
+    from . import controls as c
+    arg = line[len("/admin"):].strip().lower()
+    if arg == "on":
+        cc.out(c.set_admin(True, cc.channel))
+    elif arg == "off":
+        cc.out(c.set_admin(False, cc.channel))
+    elif arg in ("yolo on", "yolo off"):
+        cc.out(c.set_yolo_admin(arg.endswith("on"), cc.channel))
+    elif arg == "log":
+        rows = c.read_log(15)
+        cc.out("\n".join(f"{r['ts']} {r['kind']}: {r['detail'][:100]} -> {r['result'][:60]}"
+                         for r in rows) or "Registro admin vuoto.")
+    elif arg in ("", "status"):
+        st = "ACCESO" if c.CONTROLS.admin else "spento"
+        y = " (yolo-admin attivo)" if c.CONTROLS.yolo_admin else ""
+        cc.out(f"Modo admin: {st}{y}. Comandi: /admin on | off | yolo on | yolo off | log. "
+               "Accendere si puo' solo da CLI o web UI locale; spegnere da ovunque.")
+    else:
+        cc.out("Uso: /admin on | off | yolo on | yolo off | log | status")
+    return True
+
+
+def _handle_vision(line: str, cc: CommandContext) -> bool:
+    from . import controls as c
+    arg = line[len("/vision"):].strip().lower()
+    if arg == "screen on":
+        if cc.channel not in c.LOCAL_SOURCES:
+            cc.out("La visione dello schermo si accende solo dalla CLI o dalla web UI locale.")
+        else:
+            c.CONTROLS.screen = True
+            cc.out("VISIONE SCHERMO ACCESA: posso catturare UNA schermata solo quando me lo chiedi "
+                   "(ogni cattura ti viene mostrata). Mai catture in background. L'immagine resta "
+                   "sul PC, a meno che tu abbia acceso il cloud per le immagini (ATLAS_VISION_CLOUD=1). "
+                   "Spegni con /vision screen off.")
+    elif arg == "screen off":
+        c.CONTROLS.screen = False
+        cc.out("Visione dello schermo spenta.")
+    else:
+        cc.out(f"Visione schermo: {'accesa' if c.CONTROLS.screen else 'spenta'}. "
+               "Immagini che mi mandi: descritte in locale (Ollama, ATLAS_VISION_MODEL). "
+               "Uso: /vision screen on | off")
+    return True
+
+
+def _handle_sandbox(line: str, cc: CommandContext) -> bool:
+    from . import controls as c
+    from . import tools as t
+    from .sandbox import SandboxError
+    arg = line[len("/sandbox"):].strip().lower()
+    local = cc.channel in c.LOCAL_SOURCES
+    try:
+        if arg == "on":
+            if not local:
+                cc.out("Il computer isolato si accende solo dalla CLI o dalla web UI locale.")
+                return True
+            cc.out("Preparo il computer isolato (la prima volta costruisco l'immagine: puo' "
+                   "richiedere alcuni minuti)...")
+            cc.out(t._sandbox().start(c.CONTROLS.protected))
+            c.CONTROLS.sandbox = True
+        elif arg == "off":
+            c.CONTROLS.sandbox = False
+            c.CONTROLS.viewer = False
+            cc.out(t._sandbox().stop())
+        elif arg in ("network on", "network off"):
+            if arg.endswith("on") and not local:
+                cc.out("La rete si riaccende solo dalla CLI o dalla web UI locale.")
+            else:
+                c.CONTROLS.sandbox_network = arg.endswith("on")
+                cc.out(t._sandbox().network(arg.endswith("on")))
+        elif arg in ("viewer on", "viewer off"):
+            if arg.endswith("on") and not local:
+                cc.out("Il viewer si accende solo dalla CLI o dalla web UI locale.")
+            else:
+                c.CONTROLS.viewer = arg.endswith("on")
+                cc.out(t._sandbox().viewer(arg.endswith("on")))
+        elif arg in ("reset", "wipe"):
+            if not local:
+                cc.out("Solo dalla CLI o dalla web UI locale.")
+            else:
+                c.CONTROLS.sandbox = False
+                cc.out(t._sandbox().reset(wipe=(arg == "wipe")))
+        else:
+            cc.out(("Computer isolato: " + ("ACCESO" if c.CONTROLS.sandbox else "spento") + ". "
+                    + t._sandbox().status()
+                    + "\nUso: /sandbox on | off | network on|off | viewer on|off | reset | wipe"))
+    except SandboxError as exc:
+        cc.out(f"Computer isolato: {exc}")
+    return True
+
+
 def handle_command(line: str, cc: CommandContext) -> bool:
     """True se `line` era un comando condiviso gestito."""
     if line.startswith("/habits"):
         return _handle_habits(line, cc)
+    if line == "/admin" or line.startswith("/admin "):
+        return _handle_admin(line, cc)
+    if line == "/vision" or line.startswith("/vision "):
+        return _handle_vision(line, cc)
+    if line == "/sandbox" or line.startswith("/sandbox "):
+        return _handle_sandbox(line, cc)
     if line.startswith("/skills"):
         return _handle_skills(line, cc)
     if line.startswith("/tools"):
