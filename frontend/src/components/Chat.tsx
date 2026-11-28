@@ -99,7 +99,7 @@ export default function Chat() {
               <div className="bubble atlas">
                 <div className="bubble-label">
                   <img className="avatar" src="/atlas-logo.png" alt="" />
-                  ATLAS
+                  Instinctt
                 </div>
                 {t.response.model?.includes("->extractive-fallback") && (
                   <div className="fallback-note">Modello AI non raggiungibile: questa risposta e solo estratta dalle memorie, senza generazione.</div>

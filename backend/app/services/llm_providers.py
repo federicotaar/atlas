@@ -63,7 +63,7 @@ PROMPT_TEMPLATE = (
 # niente fatti inventati sull'utente; se chiede delle sue memorie e non ne
 # arrivano, il modello lo dice invece di fingere di ricordare.
 GENERAL_PROMPT_TEMPLATE = (
-    "Sei ATLAS, l'assistente personale dell'utente: rispondi in italiano, "
+    "Sei Instinctt, l'assistente personale dell'utente: rispondi in italiano, "
     "naturale e conciso. In questa risposta NON ti arriva nessuna memoria "
     "salvata: non inventare fatti sulla vita o sui dati dell'utente. Se la "
     "domanda riguarda cose che l'utente potrebbe averti detto in passato, "

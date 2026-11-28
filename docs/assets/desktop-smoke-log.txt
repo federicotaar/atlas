@@ -1,6 +1,6 @@
 esito: finestra-trovata
 finestra:      0x200175 (has no name): ()  1102x785+89+7  +89+7
-pixel login: mean=4329.62 stddev=8763.42 size=1280x800
+pixel login: mean=4329.62 stddev=8763.4 size=1280x800
 --- finestre X (xwininfo -root -children):
      0x600001 "atlas-desktop": ("atlas-desktop" "Atlas-desktop")  10x10+10+10  +10+10
      0x400001 "xdg-desktop-portal-gtk": ("xdg-desktop-portal-gtk" "Xdg-desktop-portal-gtk")  10x10+10+10  +10+10
@@ -75,7 +75,7 @@ libEGL warning: DRI3 error: Could not get DRI3 device
 libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
 --- log openbox:
 Openbox-Message: Unable to find a valid menu file "/var/lib/openbox/debian-menu.xml"
-post-login pixel: mean=3782.62 stddev=7971 size=1280x800
+post-login pixel: mean=3782.62 stddev=7970.98 size=1280x800
 schermata cambiata dopo login: si
 --- finestre X:
      0x600001 "atlas-desktop": ("atlas-desktop" "Atlas-desktop")  10x10+10+10  +10+10

@@ -37,6 +37,11 @@ sleep 2
 echo "T_app_launch $(date +%T.%3N)"
 DISPLAY=:98 ./desktop/target/release/atlas-desktop > /tmp/atlas-reserve.log 2>&1 &
 
+# La versione attesa NON e' pinnata: segue backend/app/__init__.py, cosi' un
+# bump di versione non rompe questo test (rotto una volta sul pin 2.1.2 e di
+# nuovo sul pin 2.1.3 al bump 3.0.0).
+EXPECTED_VERSION=$(grep -o '__version__ = "[^"]*"' backend/app/__init__.py | cut -d'"' -f2)
+[ -n "$EXPECTED_VERSION" ] || { echo 'FALLITO: __version__ non leggibile' >&2; exit 1; }
 ok=0
 for i in $(seq 1 90); do
   sleep 1
@@ -66,7 +71,7 @@ echo 'vecchia API ancora viva e intoccata'
 shot() {
   local out="$1"
   for i in 1 2 3 4 5; do
-    xdotool search --name 'ATLAS' | head -1 | xargs -r xdotool windowactivate --sync 2>/dev/null || true
+    xdotool search --name 'Instinctt' | head -1 | xargs -r xdotool windowactivate --sync 2>/dev/null || true
     sleep 2
     import -window root "$out"
     if [ "$(stat -c%s "$out" 2>/dev/null || echo 0)" -gt 10000 ]; then return 0; fi
@@ -76,25 +81,26 @@ shot() {
   exit 1
 }
 ocr_has() {
-  convert "$1" -negate /tmp/ocr-reserve.png
+  convert "$1" -negate -resize 200% /tmp/ocr-reserve.png
   tesseract /tmp/ocr-reserve.png stdout 2>/dev/null | grep -qi "$2"
 }
 # Clicca al centro della prima parola trovata via OCR (coordinate TSV).
 click_word() {
   local png="$1" word="$2"
-  convert "$png" -negate /tmp/ocr-click.png
+  convert "$png" -negate -resize 200% /tmp/ocr-click.png
   local geo
   geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
     awk -F'\t' -v w="$word" 'NR>1 && tolower($12) ~ tolower(w) {print $7" "$8" "$9" "$10; exit}')
   [ -n "$geo" ] || { echo "E2E riserva: parola '$word' NON trovata via OCR" >&2; return 1; }
   set -- $geo
-  xdotool mousemove $(( $1 + $3 / 2 )) $(( $2 + $4 / 2 )) click 1
+  # coordinate OCR su immagine al 200%: tornare a pixel schermo
+  xdotool mousemove $(( ($1 + $3 / 2) / 2 )) $(( ($2 + $4 / 2) / 2 )) click 1
 }
 
 # --- UI: registrazione = prova che il frontend parla con 8100 ---------------
 for i in $(seq 1 30); do
   sleep 1
-  xdotool search --name 'ATLAS' >/dev/null 2>&1 && break
+  xdotool search --name 'Instinctt' >/dev/null 2>&1 && break
 done
 sleep 5
 shot /tmp/reserve-1-auth.png
@@ -119,6 +125,12 @@ echo 'registrazione via UI OK: frontend connesso al backend di riserva'
 # --- Dashboard: voce import sempre disponibile ------------------------------
 click_word /tmp/reserve-2-login.png 'Dashboard'
 sleep 4
+# La sezione "Agente ATLAS" sopra MigrationCard spinge la voce import sotto
+# la piega a 1280x800: scrollare in fondo PRIMA dello screenshot (rotella
+# sul centro pagina, non End a occhio chiuso che dipende dal focus).
+xdotool mousemove 640 400
+for i in $(seq 1 12); do xdotool click 5; sleep 0.2; done
+sleep 1
 shot /tmp/reserve-3-dashboard.png
 ocr_has /tmp/reserve-3-dashboard.png 'Importa' || {
   echo 'E2E riserva: voce "Importa dati da una versione precedente" NON visibile in Dashboard' >&2
@@ -145,16 +157,16 @@ echo "$PROBE" | grep -qi 'atlas:atlas@' && {
 # e libera la porta scelta. Niente pkill sul nome del processo: un kill forzato
 # maschererebbe un eventuale bug di lifecycle, e un pkill per nome rischierebbe
 # di colpire processi non nostri. Teardown della fixture: solo PID noti.
-WID=$(DISPLAY=:98 xdotool search --name '^ATLAS$' | head -1)
+WID=$(DISPLAY=:98 xdotool search --name '^Instinctt$' | head -1)
 echo "lifecycle: WID='$WID'"
 DISPLAY=:98 wmctrl -l || true
 if [ -z "$WID" ]; then
-  echo 'E2E riserva: FINESTRA ATLAS non trovata - titolo diverso da ATLAS?' >&2
+  echo 'E2E riserva: FINESTRA Instinctt non trovata - titolo diverso da Instinctt?' >&2
   exit 1
 fi
 DISPLAY=:98 xdotool windowclose "$WID" || echo 'lifecycle: windowclose errore' >&2
 sleep 3
-echo "lifecycle: finestra dopo close: '$(DISPLAY=:98 xdotool search --name '^ATLAS$' | head -1)'"
+echo "lifecycle: finestra dopo close: '$(DISPLAY=:98 xdotool search --name '^Instinctt$' | head -1)'"
 pgrep -af atlas-desktop || echo 'lifecycle: atlas-desktop non in esecuzione dopo close'
 normal_close_ok=0
 for i in $(seq 1 20); do

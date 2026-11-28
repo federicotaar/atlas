@@ -3,7 +3,7 @@
 ```
 UTENTE (CLI / chat React / API)
         |
-   ATLAS Core (POST /ask)
+   Instinctt Core (POST /ask)
         |  1. classifica (question | new_info | action_request | analysis)
         |  2. recupera memorie (retrieval ibrido)
         |  3. risponde citando, oppure "Non lo so"

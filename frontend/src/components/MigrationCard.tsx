@@ -44,7 +44,7 @@ export default function MigrationCard({ onRelogin }: { onRelogin: () => void }) 
       {st.kind === "idle" && (
         <>
           <p className="muted">
-            Se usavi ATLAS con Docker (versione 2.0.x), puoi importare memorie,
+            Se usavi Instinctt con Docker (versione 2.0.x), puoi importare memorie,
             fonti e impostazioni. Il vecchio database non viene modificato.
           </p>
           <button className="primary" onClick={probe}>Verifica dati precedenti</button>
@@ -74,7 +74,7 @@ export default function MigrationCard({ onRelogin }: { onRelogin: () => void }) 
       {st.kind === "has_data" && (
         <>
           <p>
-            Trovati dati ATLAS esistenti ({st.counts.memories ?? 0} memorie).
+            Trovati dati Instinctt esistenti ({st.counts.memories ?? 0} memorie).
             L&apos;import SOSTITUISCE il profilo attuale (provvisorio): al
             termine accederai con le credenziali originali.
           </p>

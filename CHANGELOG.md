@@ -2,6 +2,14 @@
 
 Modifiche rilevanti di ATLAS, dalle piu recenti.
 
+## 2026-11-28 - v3.0.5
+
+- Unione delle due linee di sviluppo: l'agente locale (v3.0.x: strumenti, Gmail in lettura, web, python_exec in sandbox, Telegram/WhatsApp) e il lavoro su `main` (Counterfactual Engine esplorativo, Planner LLM con fallback, validazione delle previsioni, filtro citazioni Ollama, `describe_conflict`, test di sicurezza e privacy, CI riparata).
+- Rinomina: il prodotto si chiama **Instinctt** (nome visibile in app, finestra, installer, README e documenti; nuovo logo). Restano con il nome vecchio, per non rompere installazioni e dati esistenti: variabili `ATLAS_*`, comando `atlas`, nomi dei database, identificatore dell'app, nome del repo, URL atlas.federicotaranu.* e il bot Telegram @atlasofficiallocal_bot.
+- Avvio senza finestra: aprendo Instinctt parte il server locale e la dashboard si apre nel browser predefinito su `http://127.0.0.1:8000/` (o sulla prima porta libera tra 8100 e 8108). Un secondo avvio riapre solo la dashboard. Il backend serve la dashboard e solo su loopback. Per chiudere Instinctt: `curl -X POST -H "X-Instinctt-Quit: 1" http://127.0.0.1:8000/desktop/quit` (cambia porta se serve). `INSTINCTT_WINDOW=1` riporta la vecchia finestra desktop (usata dai test CI).
+- Nessuna funzionalita' dell'agente rimossa nell'unione. Conflitti risolti a mano in README, `.env.example`, `dashboard.py`.
+- Non provato: gli installer non sono stati provati su una macchina reale; Google, Telegram e WhatsApp restano validati solo con fixture sintetiche.
+
 ## 2026-11-24
 
 - Backend: helper date condivisi `days_between`, `start_of_day`, `week_start` e `to_iso_z`.

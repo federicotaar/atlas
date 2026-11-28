@@ -52,7 +52,7 @@ export default function MigrationBanner({ onRelogin }: { onRelogin: () => void }
       {st.state === "has_data" && (
         <>
           <span>
-            Trovati dati ATLAS esistenti ({st.counts.memories ?? 0} memorie).
+            Trovati dati Instinctt esistenti ({st.counts.memories ?? 0} memorie).
             L&apos;import SOSTITUISCE il profilo attuale (provvisorio): al
             termine accederai con le credenziali originali. Vuoi importarli?
           </span>
@@ -65,7 +65,7 @@ export default function MigrationBanner({ onRelogin }: { onRelogin: () => void }
       {st.state === "unreachable" && (
         <>
           <span>
-            Il database ATLAS esistente non e' raggiungibile ({st.error}). Non ho
+            Il database Instinctt esistente non e' raggiungibile ({st.error}). Non ho
             creato un profilo vuoto in silenzio: riprova piu' tardi oppure
             continua senza importare.
           </span>

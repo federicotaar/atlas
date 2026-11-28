@@ -1,4 +1,4 @@
-# API ATLAS
+# API Instinctt
 
 Riferimento degli endpoint HTTP. Tutte le rotte (tranne `/health`,
 `/auth/register`, `/auth/login`) richiedono `Authorization: Bearer <token>`.

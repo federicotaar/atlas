@@ -1,4 +1,4 @@
-# Come ATLAS viene testato
+# Come Instinctt viene testato
 
 Riepilogo onesto di cosa gira dove, cosi un contributore sa cosa aspettarsi
 prima di aprire una PR. Fonte: `.github/workflows/ci.yml` (aggiornato al

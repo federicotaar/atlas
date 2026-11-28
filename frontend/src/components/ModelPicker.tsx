@@ -173,7 +173,7 @@ export default function ModelPicker({ onClose, onSaved }: {
     <div className="mp-overlay" onClick={onClose}>
       <div className="mp-card" onClick={(e) => e.stopPropagation()}>
         <div className="mp-title">Modello</div>
-        <div className="mp-sub">Scegli come ATLAS genera le risposte. La chiave API resta sul tuo PC, cifrata.</div>
+        <div className="mp-sub">Scegli come Instinctt genera le risposte. La chiave API resta sul tuo PC, cifrata.</div>
 
         <div className="mp-providers">
           {UI_ORDER.map((p) => (

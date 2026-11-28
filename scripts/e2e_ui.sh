@@ -17,7 +17,7 @@ grep -q 'local_password' /tmp/modes.json || { echo 'modes NON locali: il sidecar
 # piu' in alto nella pagina.
 click_word() {
   local png="$1" word="$2"
-  convert "$png" -negate /tmp/ocr-click.png
+  convert "$png" -negate -resize 200% /tmp/ocr-click.png
   local geo
   geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
     awk -F'\t' -v w="$word" 'NR>1 && $12 == w {print $7" "$8" "$9" "$10; exit}')
@@ -28,16 +28,17 @@ click_word() {
   fi
   [ -n "$geo" ] || { echo "E2E UI: parola '$word' NON trovata via OCR" >&2; return 1; }
   set -- $geo
-  echo "click_word '$word' -> x=$1 y=$2 w=$3 h=$4"
-  xdotool mousemove $(( $1 + $3 / 2 )) $(( $2 + $4 / 2 )) click 1
+  echo "click_word '$word' -> x=$1 y=$2 w=$3 h=$4 (OCR 200%)"
+  # coordinate OCR su immagine al 200%: tornare a pixel schermo
+  xdotool mousemove $(( ($1 + $3 / 2) / 2 )) $(( ($2 + $4 / 2) / 2 )) click 1
 }
 # OCR onesto (tesseract): la prova e' quel che si VEDE nel frame.
 ocr_has() {
-  convert "$1" -negate /tmp/ocr-work.png
+  convert "$1" -negate -resize 200% /tmp/ocr-work.png
   tesseract /tmp/ocr-work.png stdout 2>/dev/null | grep -qi "$2"
 }
 echo 'modes desktop OK'
-xdotool search --name 'ATLAS' | head -1 | xargs -r xdotool windowactivate --sync || true
+xdotool search --name 'Instinctt' | head -1 | xargs -r xdotool windowactivate --sync || true
 sleep 2
 import -window root /tmp/e2e-1-auth.png
 # Il profilo webview e' condiviso fra le istanze dell'app sul runner: la
@@ -117,7 +118,7 @@ done
 [ "$ok" = 1 ] || { echo 'E2E UI: backend NON risalito su 8000 dopo il riavvio' >&2; exit 1; }
 for i in $(seq 1 30); do
   sleep 1
-  xdotool search --name 'ATLAS' >/dev/null 2>&1 && break
+  xdotool search --name 'Instinctt' >/dev/null 2>&1 && break
 done
 sleep 5
 # La finestra post-riavvio va riattivata esplicitamente: su Xvfb nudo
@@ -127,7 +128,7 @@ sleep 5
 shot() {
   local out="$1"
   for i in 1 2 3 4 5; do
-    xdotool search --name 'ATLAS' | head -1 | xargs -r xdotool windowactivate --sync 2>/dev/null || true
+    xdotool search --name 'Instinctt' | head -1 | xargs -r xdotool windowactivate --sync 2>/dev/null || true
     sleep 2
     import -window root "$out"
     if [ "$(stat -c%s "$out" 2>/dev/null || echo 0)" -gt 10000 ]; then
@@ -176,3 +177,128 @@ ocr_has /tmp/e2e-10-richiamo-relogin.png 'Briciola' || { echo 'E2E UI: risposta 
 TOKEN=$(curl -s -X POST http://127.0.0.1:8000/auth/login -H 'content-type: application/json' -d '{"email":"e2e@example.com","password":"password-locale-e2e"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
 curl -s http://127.0.0.1:8000/me/export -H "Authorization: Bearer $TOKEN" | tee /tmp/e2e-export.json | grep -i briciola || { echo 'Briciola NON trovata in /me/export:'; cat /tmp/e2e-export.json; exit 1; }
 echo 'E2E UI: registrazione + salvataggio + riavvio + relogin UI + persistenza OK'
+
+# --- Click-through "Apri l'agente": dalla dashboard impacchettata alla
+# superficie /agent con roundtrip messaggio reale. L'asserzione e' su cio'
+# che si VEDE dopo il click (navigation/window reale), non sull'href
+# composto. Nessun windowactivate qui: se il link apre una nuova finestra o
+# il browser di sistema, la cattura deve vedere quello.
+click_word /tmp/e2e-10-richiamo-relogin.png 'Dashboard' || { echo 'E2E UI: voce Dashboard NON trovata via OCR'; exit 1; }
+sleep 3
+# La posizione della sezione "Agente Instinctt" dipende da quante card la
+# dashboard renderizza (pairing, migrazione, ...): NESSUNA posizione di
+# scroll fissa e' affidabile (run 42547608328: 12 scatti fissi in giu'
+# lasciavano il link "Apri" sopra il bordo visibile pur essendo
+# renderizzato). Si parte dall'alto e si scorre a passi, catturando finche'
+# il link non entra nel frame; il click avviene sul frame che lo contiene.
+xdotool mousemove 640 400
+for i in $(seq 1 30); do xdotool click 4; sleep 0.1; done
+sleep 1
+found=0
+for i in $(seq 1 12); do
+  shot /tmp/e2e-11-dashboard.png
+  if ocr_has /tmp/e2e-11-dashboard.png 'Apri'; then found=1; break; fi
+  for j in 1 2 3 4; do xdotool click 5; sleep 0.15; done
+  sleep 0.5
+done
+[ "$found" = 1 ] || { echo 'E2E UI: link Apri agente NON trovato via OCR in dashboard (scansione completa)'; exit 1; }
+click_word /tmp/e2e-11-dashboard.png 'Apri' || { echo 'E2E UI: link Apri agente NON cliccabile nel frame catturato'; exit 1; }
+sleep 6
+import -window root /tmp/e2e-12-agente.png
+ocr_has /tmp/e2e-12-agente.png 'invia' || ocr_has /tmp/e2e-12-agente.png 'Scrivi ad Instinctt' || { echo 'E2E UI: click su Apri agente NON ha aperto la superficie agente (composer assente nel frame)'; exit 1; }
+echo 'click-through dashboard -> agente OK'
+# Selezione modello locale IN APP (mai terminale/YAML): pannello provider,
+# ollama_local, tag custom smollm2:135m (scaricato nello step CI dedicato).
+# Il click sulla riga provider precompila il campo modello e gli da' il
+# focus: da li' ctrl+a, nuovo tag, Tab+Return su "imposta modello".
+xdotool mousemove 1157 49 click 1
+sleep 2
+import -window root /tmp/e2e-13-config.png
+ocr_has /tmp/e2e-13-config.png 'modello' || { echo 'E2E UI: pannello senza selezione modello'; exit 1; }
+click_word /tmp/e2e-13-config.png 'ollama_local' || { echo 'E2E UI: ollama_local NON nel pannello'; exit 1; }
+sleep 1
+xdotool key ctrl+a
+xdotool type --delay 20 'smollm2:135m'
+sleep 1
+xdotool key Tab Return
+sleep 3
+import -window root /tmp/e2e-13b-config.png
+ocr_has /tmp/e2e-13b-config.png 'impostato' || { echo 'E2E UI: conferma modello impostato NON visibile'; exit 1; }
+echo 'modello custom impostato dalla superficie OK'
+# Chiudi il pannello e invia un messaggio reale dal composer.
+xdotool mousemove 1157 49 click 1
+sleep 1
+xdotool mousemove 500 746 click 1
+sleep 1
+xdotool type --delay 30 'ciao'
+import -window root /tmp/e2e-13c-typed.png
+xdotool key Return
+# Roundtrip RIUSCITO (provider locale, nessun segreto in CI): la risposta
+# non e' un errore di chain. Fonte di verita' API, poi il frame: mai OCR
+# sulla bolla utente chiara (nota Briciola), mai asserzione su testo libero
+# del modello. Budget lungo: smollm2 su CPU condivisa + primo caricamento
+# + eventuale loop strumenti possono superare i 2 minuti.
+ok=0
+for i in $(seq 1 40); do
+  sleep 6
+  RAW=$(curl -s -w '\n%{http_code}' http://127.0.0.1:8000/agent/api/history 2>/dev/null || true)
+  CODE=$(echo "$RAW" | tail -1)
+  LAST=$(echo "$RAW" | head -n -1 | python3 -c 'import sys,json
+msgs = json.load(sys.stdin)["messages"]
+asst = [m for m in msgs if m.get("role") == "assistant"]
+print(asst[-1]["content"] if asst else "")' 2>/dev/null || true)
+  if [ -n "$LAST" ] && [ "${LAST#Errore}" = "$LAST" ]; then ok=1; break; fi
+done
+if [ "$ok" != 1 ]; then
+  echo "E2E UI: roundtrip NON riuscito dopo 240s"
+  echo "  history http_code=$CODE ultima risposta: ${LAST:0:200}"
+  echo "  raw history tail: $(echo "$RAW" | head -c 400)"
+  import -window root /tmp/e2e-13-fail.png
+  exit 1
+fi
+# La risposta e' nell'API, ma la PROVA visiva richiede la bolla renderizzata:
+# la UI aggiorna su poll, quindi si aspetta che lo stato torni "pronto" e che
+# una parola della risposta sia visibile nel frame (run 42542139388: il frame
+# catturato subito dopo l'assert API mostrava ancora "sta lavorando...").
+# La coda della risposta e' la parte visibile (il log scorre in basso):
+# si accetta una qualunque delle ultime parole "vere" (>=5 lettere).
+REPLY_WORDS=$(echo "$LAST" | grep -oE '[A-Za-z]{5,}' | tail -3 || true)
+rendered=0
+for i in $(seq 1 20); do
+  import -window root /tmp/e2e-13-agente-roundtrip.png
+  if ocr_has /tmp/e2e-13-agente-roundtrip.png 'sta lavorando'; then
+    sleep 3; continue
+  fi
+  if [ -z "$REPLY_WORDS" ]; then rendered=1; break; fi
+  for w in $REPLY_WORDS; do
+    if ocr_has /tmp/e2e-13-agente-roundtrip.png "$w"; then rendered=1; break; fi
+  done
+  [ "$rendered" = 1 ] && break
+  sleep 3
+done
+if [ "$rendered" != 1 ]; then
+  echo "E2E UI: bolla della risposta NON renderizzata nel frame (parole attese: '$REPLY_WORDS')"
+  exit 1
+fi
+REPLY_WORD=$(echo "$REPLY_WORDS" | tr '\n' ' ')
+! ocr_has /tmp/e2e-13-agente-roundtrip.png 'Errore' || { echo 'E2E UI: il frame mostra una risposta di errore'; exit 1; }
+echo "E2E UI: click-through Agente + roundtrip plain-chat riuscito (bolla renderizzata: '$REPLY_WORD'; ollama smollm2, no tools nativi) OK"
+
+# Ritorno alla dashboard: "Indietro" (history.back) chiude il ciclo di
+# navigazione nella stessa finestra. Etichetta SENZA il glifo "«":
+# tesseract la leggeva come "ietro." (glifo incollato) e l'OCR non
+# trovava mai la parola pur essendo il pulsante visibile (run 42539512470).
+click_word /tmp/e2e-13-agente-roundtrip.png 'Indietro' || { echo 'E2E UI: pulsante Indietro NON trovato nella superficie agente'; exit 1; }
+sleep 5
+xdotool mousemove 640 400
+for i in $(seq 1 30); do xdotool click 4; sleep 0.1; done
+sleep 1
+found=0
+for i in $(seq 1 12); do
+  shot /tmp/e2e-14-ritorno.png
+  if ocr_has /tmp/e2e-14-ritorno.png 'Apri'; then found=1; break; fi
+  for j in 1 2 3 4; do xdotool click 5; sleep 0.15; done
+  sleep 0.5
+done
+[ "$found" = 1 ] || { echo 'E2E UI: ritorno alla dashboard NON riuscito (link Apri agente non visibile)'; exit 1; }
+echo 'E2E UI: ciclo completo dashboard -> agente -> dashboard OK'

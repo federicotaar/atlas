@@ -11,6 +11,22 @@ const IS_TAURI =
 
 let BASE = resolveBase(import.meta.env.VITE_API_URL as string | undefined, IS_TAURI);
 
+/** Dashboard servita dal backend locale nel browser (Instinctt senza finestra):
+ * la pagina arriva da 127.0.0.1/localhost su una porta del backend, quindi le
+ * API sono same-origin. Le porte candidate sono quelle del launcher desktop. */
+const LOCAL_BACKEND_PORTS = [8000, 8100, 8101, 8102, 8103, 8104, 8105, 8106, 8107, 8108];
+export function isLocalDashboard(hostname: string, port: string): boolean {
+  return (hostname === "127.0.0.1" || hostname === "localhost") && LOCAL_BACKEND_PORTS.includes(Number(port));
+}
+if (
+  typeof window !== "undefined" &&
+  !IS_TAURI &&
+  !import.meta.env.VITE_API_URL &&
+  isLocalDashboard(window.location.hostname, window.location.port)
+) {
+  BASE = window.location.origin;
+}
+
 /** Porte candidate del backend desktop: il launcher Tauri usa 8000 se libera,
  * altrimenti una di riserva (mai contesa a server che non sono suoi). */
 export const TAURI_PORT_CANDIDATES = [8000, 8100, 8101, 8102, 8103, 8104, 8105, 8106, 8107, 8108];
@@ -80,6 +96,12 @@ let discoveryFailed = false;
 
 /** true se la scoperta del backend e' fallita oltre il limite (errore
  * terminale: mostrare un messaggio, non riprovare in silenzio). */
+/** Base URL corrente del backend (dopo discovery in Tauri): usata per
+ * link fuori dall'app, es. la pagina dell'agente montata a /agent. */
+export function apiBase(): string {
+  return BASE;
+}
+
 export function apiDiscoveryFailed(): boolean {
   return discoveryFailed;
 }
@@ -214,6 +236,11 @@ export interface DashboardData {
     };
     automations: {
       connectors: Array<{ id: string; kind: string; status: string; derived_from: Record<string, string | null> }>;
+      agent_jobs: Array<{ id: number; kind: string; schedule: string; task: string; channel: string;
+                          approved: boolean; paused: boolean; next_fire: string | null; last_run: string | null;
+                          timezone?: string;
+                          derived_from: Record<string, string | null> }>;
+      timezone?: string;
       engine_actions_by_status: Record<string, number>;
     };
     important_memories: Array<{
@@ -254,6 +281,14 @@ export interface TelegramStatus {
   paired: boolean;
   deep_link: string | null;
   pairing_expired: boolean;
+  agent: boolean;
+}
+
+export interface PairingRequest {
+  channel: string;
+  sender: string;
+  display: string;
+  ts: number;
 }
 
 export interface WhatsAppStatus {
@@ -263,6 +298,7 @@ export interface WhatsAppStatus {
   pushname: string | null;
   qr_state: "idle" | "qr" | "paired" | "expired";
   qr: string | null;
+  agent: boolean;
 }
 
 export interface MigrationProbe {
@@ -332,4 +368,13 @@ export const api = {
     req<WhatsAppStatus>("/connectors/whatsapp/connect", { method: "POST" }),
   disconnectWhatsApp: () =>
     req<void>("/connectors/whatsapp/disconnect", { method: "POST" }),
+  getPairingRequests: () => req<PairingRequest[]>("/connectors/pairing"),
+  approvePairing: (channel: string, sender: string) =>
+    req<{ approved: boolean }>("/connectors/pairing/approve", {
+      method: "POST", body: JSON.stringify({ channel, sender }),
+    }),
+  rejectPairing: (channel: string, sender: string) =>
+    req<{ rejected: boolean }>("/connectors/pairing/reject", {
+      method: "POST", body: JSON.stringify({ channel, sender }),
+    }),
 };

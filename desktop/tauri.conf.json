@@ -1,22 +1,14 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ATLAS",
-  "version": "2.1.3",
+  "productName": "Instinctt",
+  "version": "3.0.5",
   "identifier": "com.fredrichlabs.atlas",
   "build": {
     "beforeBuildCommand": "",
     "frontendDist": "../frontend/dist"
   },
   "app": {
-    "windows": [
-      {
-        "title": "ATLAS",
-        "width": 1100,
-        "height": 760,
-        "minWidth": 800,
-        "minHeight": 560
-      }
-    ],
+    "windows": [],
     "security": {
       "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8000 http://127.0.0.1:8100 http://127.0.0.1:8101 http://127.0.0.1:8102 http://127.0.0.1:8103 http://127.0.0.1:8104 http://127.0.0.1:8105 http://127.0.0.1:8106 http://127.0.0.1:8107 http://127.0.0.1:8108"
     }
@@ -34,6 +26,15 @@
     "externalBin": [
       "bin/atlas-backend",
       "bin/wa-bridge"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0",
+          "libc6 (>= 2.39)"
+        ]
+      }
+    }
   }
 }

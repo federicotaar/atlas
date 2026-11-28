@@ -8,9 +8,9 @@ manuale.
 ## Come funziona
 
 - All'avvio la shell Rust (`desktop/src/lib.rs`) controlla `127.0.0.1:8000`:
-  - se risponde gia' un'istanza ATLAS compatibile (`/health` con
+  - se risponde gia' un'istanza Instinctt compatibile (`/health` con
     `app="atlas"`, `api="v1"`), la **riusa** e non la chiude mai;
-  - se la porta e' occupata da un servizio che non e' ATLAS, l'app lo
+  - se la porta e' occupata da un servizio che non e' Instinctt, l'app lo
     segnala (`backend-port-busy`) e **non uccide nulla**;
   - altrimenti avvia il sidecar `atlas-backend` (externalBin) e alla
     chiusura della finestra ferma **solo** il processo che ha avviato lei.
@@ -25,7 +25,7 @@ manuale.
 
 ## Dati esistenti (migrazione da Postgres)
 
-Se prima usavi ATLAS 2.0.x con il docker-compose distribuito (i default
+Se prima usavi Instinctt 2.0.x con il docker-compose distribuito (i default
 documentati, Postgres `atlas` su localhost:5432), l'app lo rileva da sola al
 primo avvio e mostra direttamente il banner: niente da configurare. Con un
 setup personalizzato imposta invece `ATLAS_LEGACY_DATABASE_URL` sull'URL del
@@ -76,3 +76,7 @@ persistenza delle memorie (via UI e via `/me/export`).
 Resta supportata per sviluppo: `docker compose up --build` avvia API +
 PostgreSQL con pgvector su 127.0.0.1:8000 (stesso identico codice; il
 backend sceglie il database da `ATLAS_DATABASE_URL`).
+
+## Avvio senza finestra (v3.0.5)
+
+Di default l'app non apre una finestra: avvia il sidecar, aspetta `/health` e apre la dashboard nel browser predefinito (`xdg-open`, `open`, `start`). Il sidecar PyInstaller include `frontend/dist` e lo serve su `/` dopo tutte le rotte API, solo su 127.0.0.1. Se un'istanza compatibile e' gia' attiva, il nuovo avvio riapre il browser ed esce. Il launcher resta in background finche' non si chiama `POST /desktop/quit` con l'header `X-Instinctt-Quit: 1` (l'header custom impedisce che un sito esterno lo invii). `INSTINCTT_WINDOW=1` ripristina la finestra Tauri.
