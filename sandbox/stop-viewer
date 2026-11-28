@@ -1,0 +1,2 @@
+#!/bin/sh
+pkill websockify; pkill x11vnc; echo ok
