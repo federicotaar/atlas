@@ -42,6 +42,8 @@ class ToolContext:
     selfmod_hook: object | None = None
     channel: str = "cli"
     sender: str = "local"
+    # note a lungo termine (MemoryStore) per memory_save / memory_search
+    memory: object | None = None
 
 
 @dataclass(frozen=True)
@@ -996,6 +998,82 @@ ALL_TOOLS: tuple[Tool, ...] = (READ_FILE, WRITE_FILE, LIST_DIR, SHELL,
                                SCHEDULE_JOB, PROACTIVE_FEEDBACK, SAVE_SKILL,
                                PROPOSE_TOOL)
 TOOLS_BY_NAME: dict[str, Tool] = {t.name: t for t in ALL_TOOLS}
+
+
+# --- strumenti extra (gratuiti) e collegamento servizi da chat -------------------------
+from . import extras as _x  # noqa: E402
+
+
+def _connect_service(args: dict[str, Any], ctx: ToolContext) -> str:
+    from . import connect
+    return connect.run(args, ctx)
+
+
+def _t(name: str, desc: str, props: dict, run: Callable, required: tuple = (),
+       read_only: bool = False) -> Tool:
+    return Tool(name=name, description=desc, run=run, read_only=read_only,
+                parameters={"type": "object", "properties": props, "required": list(required)})
+
+
+_S = {"type": "string"}
+CONNECT_SERVICE = _t(
+    "connect_service",
+    ("Collega, controlla o scollega un servizio quando Fred lo chiede in chat (\"connetti GitHub\"). "
+     "action: list | start | status | disconnect; service: github, google, homeassistant, slack, "
+     "notion, linear, discord, spotify, dropbox. start crea un LINK SICURO monouso (127.0.0.1, 10 "
+     "minuti) che Fred apre per inserire il token o dare il consenso OAuth: il segreto non passa mai "
+     "dalla chat. Non chiedere mai a Fred di scrivere un token in chat e non ripeterlo: dagli solo il link."),
+    {"action": {"type": "string", "enum": ["list", "start", "status", "disconnect"]},
+     "service": _S}, _connect_service, required=("action",))
+CLIPBOARD_READ = _t("clipboard_read", "Legge gli appunti del PC di Fred (testo). Chiede conferma: "
+                    "possono contenere dati privati.", {}, _x.clipboard_read)
+CLIPBOARD_WRITE = _t("clipboard_write", "Copia un testo negli appunti del PC.",
+                     {"text": _S}, _x.clipboard_write, required=("text",))
+NOTIFY = _t("notify", "Mostra una notifica sul desktop di Fred.",
+            {"title": _S, "body": _S}, _x.notify, required=("body",))
+SYSTEM_INFO = _t("system_info", "Info sul PC: sistema, CPU, RAM, disco, GPU, carico.", {},
+                 _x.system_info, read_only=True)
+TIME_NOW = _t("time_now", "Data e ora esatte (fuso orario di Fred), giorno della settimana, "
+              "somma di giorni a una data. Usalo invece di indovinare date e giorni.",
+              {"timezone": _S, "date": _S, "add_days": {"type": "integer"}}, _x.time_now,
+              read_only=True)
+UNIT_CONVERT = _t("unit_convert", "Converte unita' (lunghezza, massa, volume, velocita', dati, "
+                  "tempo, temperatura c/f/k).",
+                  {"value": {"type": "number"}, "from": _S, "to": _S}, _x.unit_convert,
+                  required=("value", "from", "to"), read_only=True)
+READ_DOCUMENT = _t("read_document", "Legge il testo di un PDF, DOCX, TXT, MD, CSV o JSON (locale).",
+                   {"path": _S, "first_page": {"type": "integer"}, "last_page": {"type": "integer"}},
+                   _x.read_document, required=("path",), read_only=True)
+OCR_IMAGE = _t("ocr_image", "Legge il testo scritto in un'immagine o scansione con tesseract (locale).",
+               {"path": _S, "lang": _S}, _x.ocr_image, required=("path",), read_only=True)
+IMAGE_GENERATE = _t("image_generate", "Genera un'immagine da un testo. Locale con "
+                    "ATLAS_IMAGEGEN_CMD; il servizio gratuito Pollinations solo con "
+                    "ATLAS_IMAGEGEN_CLOUD=1 (il testo esce dal PC).",
+                    {"prompt": _S}, _x.image_generate, required=("prompt",))
+SPEECH_TO_TEXT = _t("speech_to_text", "Trascrive un file audio in locale (whisper).",
+                    {"path": _S}, _x.speech_to_text, required=("path",), read_only=True)
+TEXT_TO_SPEECH = _t("text_to_speech", "Crea un file audio parlato in locale (espeak-ng o say).",
+                    {"text": _S, "lang": _S}, _x.text_to_speech, required=("text",))
+RSS_READ = _t("rss_read", "Legge un feed RSS/Atom pubblico (notizie, blog).",
+              {"url": _S, "limit": {"type": "integer"}}, _x.rss_read, required=("url",), read_only=True)
+WEATHER = _t("weather", "Meteo attuale e previsione (Open-Meteo, gratis). Il nome del luogo esce dal PC.",
+             {"place": _S, "days": {"type": "integer"}}, _x.weather, required=("place",), read_only=True)
+GEOCODE = _t("geocode", "Coordinate e nome completo di un luogo (OpenStreetMap, gratis).",
+             {"query": _S}, _x.geocode, required=("query",), read_only=True)
+ROUTE = _t("route", "Distanza e tempo in auto tra due luoghi (OSRM pubblico, gratis).",
+           {"from": _S, "to": _S}, _x.route, required=("from", "to"), read_only=True)
+MEMORY_SAVE = _t("memory_save", "Salva una nota a lungo termine su Fred (preferenze, fatti utili).",
+                 {"text": _S}, _x.memory_save, required=("text",))
+MEMORY_SEARCH = _t("memory_search", "Cerca nelle note a lungo termine.",
+                   {"query": _S}, _x.memory_search, read_only=True)
+
+EXTRA_TOOLS: tuple[Tool, ...] = (
+    CONNECT_SERVICE, CLIPBOARD_READ, CLIPBOARD_WRITE, NOTIFY, SYSTEM_INFO, TIME_NOW, UNIT_CONVERT,
+    READ_DOCUMENT, OCR_IMAGE, IMAGE_GENERATE, SPEECH_TO_TEXT, TEXT_TO_SPEECH, RSS_READ, WEATHER,
+    GEOCODE, ROUTE, MEMORY_SAVE, MEMORY_SEARCH)
+for _tool in EXTRA_TOOLS:
+    TOOLS_BY_NAME[_tool.name] = _tool
+ALL_TOOLS = ALL_TOOLS + EXTRA_TOOLS
 
 
 def register_generated_tools(namespaces: dict) -> int:
