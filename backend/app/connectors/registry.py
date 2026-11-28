@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from .base import Connector
+from .browser import Browser
 from .discord import Discord
 from .dropbox import Dropbox
+from .folders import Folders
 from .github import GitHub
 from .google import Google
 from .homeassistant import HomeAssistant
@@ -13,7 +15,7 @@ from .spotify import Spotify
 
 CONNECTORS: dict[str, Connector] = {
     c.name: c for c in (GitHub(), Google(), HomeAssistant(), Slack(), Notion(), Linear(),
-                 Discord(), Spotify(), Dropbox())}
+                 Discord(), Spotify(), Dropbox(), Folders(), Browser())}
 
 
 def get_connector(name: str) -> Connector | None:
