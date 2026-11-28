@@ -128,10 +128,55 @@ def main() -> None:
             dash_svc.set_agent_jobs_provider(None)
             agent_stack.shutdown()
 
+    _register_quit(asgi_app)
+    _mount_dashboard(asgi_app)
+
     # Porta scelta dal launcher Tauri (8000 se libera, altrimenti una porta
     # di riserva sua): mai contendere 8000 a un server che non e' nostro.
     port = int(os.environ.get("ATLAS_PORT", "8000"))
     uvicorn.run(asgi_app, host="127.0.0.1", port=port, log_level="warning")
+
+
+def _register_quit(asgi_app) -> None:
+    """POST /desktop/quit ferma Instinctt (il launcher senza finestra non ha un'X).
+
+    Protezione CSRF: serve l'header custom X-Instinctt-Quit. Un sito esterno non
+    puo' inviarlo (nessun CORS per origini diverse dal desktop), solo la
+    dashboard same-origin o un comando locale (curl).
+    """
+    from fastapi import Header, HTTPException
+
+    @asgi_app.post("/desktop/quit", include_in_schema=False)
+    def _quit(x_instinctt_quit: str | None = Header(default=None)) -> dict:
+        if x_instinctt_quit != "1":
+            raise HTTPException(status_code=403, detail="header mancante")
+        threading.Timer(0.3, signal.raise_signal, [signal.SIGINT]).start()
+        return {"status": "stopping"}
+
+
+def _dashboard_dir() -> Path | None:
+    """Cartella della dashboard buildata: ATLAS_STATIC_DIR oppure quella nel bundle."""
+    cands = []
+    if os.environ.get("ATLAS_STATIC_DIR"):
+        cands.append(Path(os.environ["ATLAS_STATIC_DIR"]))
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        cands.append(Path(meipass) / "frontend_dist")
+    for c in cands:
+        if (c / "index.html").is_file():
+            return c
+    return None
+
+
+def _mount_dashboard(asgi_app) -> None:
+    """Serve la dashboard su / (dopo tutte le rotte API). Solo loopback, come il resto."""
+    d = _dashboard_dir()
+    if d is None:
+        print("[instinctt] dashboard non trovata: solo API", file=sys.stderr)
+        return
+    from fastapi.staticfiles import StaticFiles
+
+    asgi_app.mount("/", StaticFiles(directory=str(d), html=True), name="dashboard")
 
 
 def _mount_agent(asgi_app, data_dir: Path):
