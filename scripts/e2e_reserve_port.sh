@@ -71,7 +71,7 @@ echo 'vecchia API ancora viva e intoccata'
 shot() {
   local out="$1"
   for i in 1 2 3 4 5; do
-    xdotool search --name 'ATLAS' | head -1 | xargs -r xdotool windowactivate --sync 2>/dev/null || true
+    xdotool search --name 'Instinctt' | head -1 | xargs -r xdotool windowactivate --sync 2>/dev/null || true
     sleep 2
     import -window root "$out"
     if [ "$(stat -c%s "$out" 2>/dev/null || echo 0)" -gt 10000 ]; then return 0; fi
@@ -99,7 +99,7 @@ click_word() {
 # --- UI: registrazione = prova che il frontend parla con 8100 ---------------
 for i in $(seq 1 30); do
   sleep 1
-  xdotool search --name 'ATLAS' >/dev/null 2>&1 && break
+  xdotool search --name 'Instinctt' >/dev/null 2>&1 && break
 done
 sleep 5
 shot /tmp/reserve-1-auth.png
@@ -156,16 +156,16 @@ echo "$PROBE" | grep -qi 'atlas:atlas@' && {
 # e libera la porta scelta. Niente pkill sul nome del processo: un kill forzato
 # maschererebbe un eventuale bug di lifecycle, e un pkill per nome rischierebbe
 # di colpire processi non nostri. Teardown della fixture: solo PID noti.
-WID=$(DISPLAY=:98 xdotool search --name '^ATLAS$' | head -1)
+WID=$(DISPLAY=:98 xdotool search --name '^Instinctt$' | head -1)
 echo "lifecycle: WID='$WID'"
 DISPLAY=:98 wmctrl -l || true
 if [ -z "$WID" ]; then
-  echo 'E2E riserva: FINESTRA ATLAS non trovata - titolo diverso da ATLAS?' >&2
+  echo 'E2E riserva: FINESTRA Instinctt non trovata - titolo diverso da Instinctt?' >&2
   exit 1
 fi
 DISPLAY=:98 xdotool windowclose "$WID" || echo 'lifecycle: windowclose errore' >&2
 sleep 3
-echo "lifecycle: finestra dopo close: '$(DISPLAY=:98 xdotool search --name '^ATLAS$' | head -1)'"
+echo "lifecycle: finestra dopo close: '$(DISPLAY=:98 xdotool search --name '^Instinctt$' | head -1)'"
 pgrep -af atlas-desktop || echo 'lifecycle: atlas-desktop non in esecuzione dopo close'
 normal_close_ok=0
 for i in $(seq 1 20); do
