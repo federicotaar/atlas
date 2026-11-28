@@ -8,9 +8,9 @@ manuale.
 ## Come funziona
 
 - All'avvio la shell Rust (`desktop/src/lib.rs`) controlla `127.0.0.1:8000`:
-  - se risponde gia' un'istanza ATLAS compatibile (`/health` con
+  - se risponde gia' un'istanza Instinctt compatibile (`/health` con
     `app="atlas"`, `api="v1"`), la **riusa** e non la chiude mai;
-  - se la porta e' occupata da un servizio che non e' ATLAS, l'app lo
+  - se la porta e' occupata da un servizio che non e' Instinctt, l'app lo
     segnala (`backend-port-busy`) e **non uccide nulla**;
   - altrimenti avvia il sidecar `atlas-backend` (externalBin) e alla
     chiusura della finestra ferma **solo** il processo che ha avviato lei.
@@ -25,7 +25,7 @@ manuale.
 
 ## Dati esistenti (migrazione da Postgres)
 
-Se prima usavi ATLAS 2.0.x con il docker-compose distribuito (i default
+Se prima usavi Instinctt 2.0.x con il docker-compose distribuito (i default
 documentati, Postgres `atlas` su localhost:5432), l'app lo rileva da sola al
 primo avvio e mostra direttamente il banner: niente da configurare. Con un
 setup personalizzato imposta invece `ATLAS_LEGACY_DATABASE_URL` sull'URL del
