@@ -66,6 +66,9 @@ HELP_TEXT = """Comandi:
   /schedule <quando> <cosa>    nuovo promemoria o job ricorrente
   /jobs                        elenca i job (con fuso orario attivo)
   /timezone [nome IANA]        mostra/imposta il fuso orario dell'installazione
+  /admin on|off|yolo on|yolo off|log   modo admin sul PC (spento di default)
+  /vision screen on|off        visione dello schermo (spenta di default)
+  /sandbox on|off|network|viewer|reset   computer isolato (serve Docker)
   /help                        questo aiuto
   /quit                        esci
 Qualunque altro testo viene mandato all'agente, che puo' usare gli strumenti
