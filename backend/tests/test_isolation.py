@@ -79,3 +79,48 @@ def test_deleted_user_token_rejected(client):
     make_memory(client, a["headers"], sid, "Da cancellare")
     assert client.delete("/me", headers=a["headers"]).status_code == 204
     assert client.get("/projects", headers=a["headers"]).status_code == 401
+
+
+def test_source_detail_is_owned(client):
+    from .conftest import make_source, make_user
+    a,b=make_user(client,"sourcea"),make_user(client,"sourceb")
+    sid=make_source(client,a["headers"],label="my document")
+    assert client.get(f"/sources/{sid}",headers=a["headers"]).json()["label"] == "my document"
+    assert client.get(f"/sources/{sid}",headers=b["headers"]).status_code == 404
+    assert client.get("/sources/00000000-0000-0000-0000-000000000000",headers=a["headers"]).status_code == 404
+
+
+def test_source_usage_counts_and_ownership(client):
+    from .conftest import make_memory, make_source, make_user
+    a,b=make_user(client,"usagea"),make_user(client,"usageb")
+    h=a["headers"]
+    sid=make_source(client,h)
+    old=make_memory(client,h,sid,"old source fact")
+    make_memory(client,h,sid,"replacement source fact",supersedes=old["id"])
+    r=client.post("/events",headers=h,json={"type":"note","payload":{},"source_id":sid,"event_at":"2026-11-20T10:00:00Z"})
+    assert r.status_code == 201
+    assert client.get(f"/sources/{sid}/usage",headers=h).json()=={"memories":2,"active_memories":1,"events":1}
+    assert client.get(f"/sources/{sid}/usage",headers=b["headers"]).status_code == 404
+
+
+def test_sources_filter_by_kind(client):
+    from .conftest import make_source, make_user
+    h=make_user(client,"sourcefilter")["headers"]
+    make_source(client,h,kind="chat")
+    sid=make_source(client,h,kind="file")
+    rows=client.get("/sources?kind=file",headers=h).json()
+    assert [r["id"] for r in rows] == [sid]
+    assert client.get("/sources?kind=absent",headers=h).json() == []
+
+
+def test_source_pagination_and_bounds(client):
+    from .conftest import make_source, make_user
+    h=make_user(client,"sourcepages")["headers"]
+    ids=[make_source(client,h,label=str(i)) for i in range(3)]
+    first=client.get("/sources?limit=2",headers=h).json()
+    last=client.get("/sources?limit=2&offset=2",headers=h).json()
+    assert len(first)==2 and len(last)==1
+    assert {r["id"] for r in first+last}==set(ids)
+    assert len(client.get("/sources",headers=h).json())==3
+    assert client.get("/sources?limit=1001",headers=h).status_code==422
+    assert client.get("/sources?offset=-1",headers=h).status_code==422

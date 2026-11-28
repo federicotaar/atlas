@@ -1,3 +1,6 @@
+# Imports a source zip pushed to the repo root (legacy import route). Runs only
+# # when a push touches *.zip and exits cleanly when there is nothing to import.
+
 name: import
 on:
   push:
@@ -9,7 +12,7 @@ jobs:
   import:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Import zip
         run: |
           ZIP="$(ls ./*.zip 2>/dev/null | sort -V | tail -n1 || true)"

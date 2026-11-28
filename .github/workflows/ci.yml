@@ -1,3 +1,7 @@
+# Main backend CI: runs on every push except Markdown-only changes, on pull
+# # requests and on manual dispatch. Boots a pgvector Postgres service container
+# # for the backend job.
+
 name: CI
 
 on:
@@ -30,8 +34,8 @@ jobs:
       ATLAS_LLM_PROVIDER: extractive
       ATLAS_JWT_SECRET: ci-test-secret
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -43,6 +47,8 @@ jobs:
       - name: Pytest
         working-directory: backend
         run: pytest -q
+      - name: Validazione Prediction Engine (regimi sintetici dichiarati)
+        run: python scripts/validate_predictions.py
       - name: Migrazioni (upgrade/downgrade/upgrade su db pulito)
         working-directory: backend
         run: |
@@ -58,8 +64,8 @@ jobs:
   ollama:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -102,8 +108,8 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -115,7 +121,7 @@ jobs:
   compose:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker compose config -q
 
 # fase 4: trigger CI dopo import bot
@@ -129,11 +135,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -149,9 +155,10 @@ jobs:
           npm run build --prefix frontend
       - name: Build sidecar backend (PyInstaller onefile)
         run: bash backend/scripts/build_sidecar.sh
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: wa-bridge/go.mod
+          cache-dependency-path: wa-bridge/go.sum
       - name: Build sidecar wa-bridge (WhatsApp, statico)
         run: |
           cd wa-bridge
@@ -303,7 +310,7 @@ jobs:
         run: bash scripts/e2e_ui.sh
       - name: Carica artefatto screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: atlas-screenshot
           path: |

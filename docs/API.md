@@ -13,16 +13,20 @@ un'istanza avviata.
 | GET | `/health` | Stato del servizio e del database |
 | POST | `/auth/register` | Crea account, ritorna `token` (201) |
 | POST | `/auth/login` | Login, ritorna `token` |
+| GET | `/auth/modes` | Metodi auth di QUESTA istanza (`local_password` su desktop, `email_code` + `password` in hosted): il frontend li legge prima di mostrare scelte impossibili |
+| POST | `/auth/codes/request` | Invia il codice email a 6 cifre (`purpose`: register\|login; 409 email già registrata, 404 nessun account) |
+| POST | `/auth/codes/check` | Verifica il codice di signup e rilascia un `signup_token` (prova server-held di 5 minuti) che `/auth/register` consuma |
+| POST | `/auth/login-code` | Login via codice email invece della password, ritorna `token` |
 
 ## Fonti, progetti, eventi, memorie
 
 | Metodo | Percorso | Descrizione |
 |---|---|---|
-| POST/GET | `/sources` | Fonti dei dati (chat, file, connettore, cli...) |
+| POST/GET | `/sources` | Fonti dei dati (chat, file, connettore, cli...). Paginazione: `limit` (1-1000) e `offset` |
 | POST/GET | `/projects` | Progetti (nome, stato, date) |
 | GET | `/projects/{id}` | Dettaglio progetto |
-| POST/GET | `/events` | Eventi append-only: tipo, payload, `event_at`, progetto, fonte. Filtri: `type`, `project_id`, `from`, `to` |
-| POST/GET | `/memories` | Memorie con fonte, tipo, origine, confidenza; `supersedes` per sostituire (mai sovrascrivere) |
+| POST/GET | `/events` | Eventi append-only: tipo, payload, `event_at`, progetto, fonte. Filtri: `type`, `project_id`, `from`, `to`. Paginazione: `limit` (1-1000, default 100) e `offset` |
+| POST/GET | `/memories` | Memorie con fonte, tipo, origine, confidenza; `supersedes` per sostituire (mai sovrascrivere). Paginazione: `limit` (1-1000, default 100) e `offset` |
 | GET | `/memories/{id}` | Dettaglio memoria |
 | POST | `/memories/search` | Recupero ibrido (semantico + testuale + recenza + confidenza) |
 | GET | `/memories/contradictions` | Coppie in contraddizione rilevate (avviso, mai fusione automatica) |
@@ -62,6 +66,15 @@ un'istanza avviata.
 | GET | `/predictions/metrics` | MAE, Brier medio, calibrazione |
 | POST | `/predictions/{id}/verify` | Verifica manuale con esito reale |
 
+Validazione dell'estimatore su regimi sintetici dichiarati: `scripts/validate_predictions.py`, risultati in `docs/PREDICTIONS-VALIDATION.md`.
+
+## Counterfactual Engine (ricerca parallela, spec 5J)
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| GET | `/counterfactual/status` | Precondizioni 5J misurate sui dati reali (mesi di storia, eventi) e statistiche della storia |
+| POST | `/counterfactual/what-if` | Scenari what-if espliciti (`velocity_factor`, `extra_completed_tasks`, `use_observed`: all\|best\|worst) con delta controfattuale/fattuale; modello e precondizioni sempre dichiarati, scenario `exploratory` finche' le precondizioni non sono soddisfatte; rifiuto onesto quando i dati non bastano nemmeno per la stima base |
+
 ## Connettori e azioni (fase 4, solo connettori fittizi)
 
 | Metodo | Percorso | Descrizione |
@@ -87,6 +100,34 @@ un'istanza avviata.
 | Metodo | Percorso | Descrizione |
 |---|---|---|
 | GET | `/dashboard` | Pannelli: progetti, attività imminenti, eventi recenti, previsioni e scadenze, agenti, automazioni, memorie importanti, richieste di autorizzazione. Ogni elemento espone `derived_from` con gli id sorgente |
+
+## Connettori Telegram e WhatsApp
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| POST | `/connectors/telegram/connect` | Collega il bot (201) |
+| GET | `/connectors/telegram/status` | Stato del collegamento |
+| POST | `/connectors/telegram/pairing-code` | Ruota il codice di pairing |
+| POST | `/connectors/telegram/disconnect` | Scollega (204) |
+| POST | `/connectors/whatsapp/connect` | Avvia il collegamento linked-device: il pairing è sempre uno scan QR esplicito dell'utente (201) |
+| GET | `/connectors/whatsapp/status` | Stato, incluse restrizioni/ban |
+| POST | `/connectors/whatsapp/disconnect` | Scollega (204) |
+
+## Setup desktop e migrazione
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| GET | `/setup/migration-status` | Stato della migrazione dal Postgres precedente |
+| POST | `/setup/migration-probe` | Rilevamento SU RICHIESTA di un'istanza legacy (nessuna scansione automatica) |
+| POST | `/setup/migration-import` | Importa i dati dalla sorgente legacy (scelta esplicita dell'utente) |
+| POST | `/setup/migration-dismiss` | Continua senza migrare |
+
+## Impostazioni modello (BYOK)
+
+| Metodo | Percorso | Descrizione |
+|---|---|---|
+| GET/PUT | `/settings/model` | Provider e modello scelti dall'utente, con i metadati della chiave (mai la chiave) |
+| GET | `/settings/models?provider=...` | Modelli disponibili per quel provider |
 
 ## Dati dell'utente
 

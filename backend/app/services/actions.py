@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..errors import AtlasError
 from ..models import Connector, EngineAction, Memory, MockCalendarEvent, MockEmailDraft, Source
+from .dates import aware as _aware
 
 CONNECTOR_KINDS = {"calendar_mock", "email_mock", "google_calendar", "google_gmail"}
 
@@ -39,8 +40,6 @@ FIXTURE_EVENTS = [
 ]
 
 
-def _aware(dt: datetime) -> datetime:
-    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
 def get_or_create_connector(db: Session, user_id: uuid.UUID, kind: str) -> Connector:
@@ -222,6 +221,18 @@ def _validate_payload(kind: str, payload: dict) -> None:
     if missing:
         raise AtlasError("invalid_payload",
                          f"Campi mancanti per {kind}: {', '.join(missing)}.")
+    if kind == "calendar.create_event":
+        try:
+            starts = _aware(datetime.fromisoformat(payload["starts_at"]))
+            ends = _aware(datetime.fromisoformat(payload["ends_at"]))
+        except (TypeError, ValueError):
+            raise AtlasError(
+                "invalid_payload",
+                "starts_at/ends_at devono essere date ISO 8601 valide.") from None
+        if ends <= starts:
+            raise AtlasError(
+                "invalid_payload",
+                "L'evento non puo finire prima o nello stesso istante in cui inizia.")
 
 
 def request_action(db: Session, user_id: uuid.UUID, kind: str,
@@ -281,7 +292,14 @@ def confirm_action(db: Session, action: EngineAction) -> EngineAction:
                          status=409)
     now = datetime.now(timezone.utc)
     action.confirmed_at = now
-    action.result = _execute(db, action)
+    try:
+        action.result = _execute(db, action)
+    except AtlasError:
+        # Come in request_action: l'esecuzione fallita resta registrata
+        # invece di lasciare l'azione per sempre in attesa di conferma.
+        action.status = "failed"
+        db.commit()
+        raise
     action.status = "executed"
     action.executed_at = now
     db.commit()

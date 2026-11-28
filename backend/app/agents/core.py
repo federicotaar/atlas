@@ -27,6 +27,19 @@ DEFAULT_TIMEOUT_S = 20.0
 
 _WORD = re.compile(r"[a-zàèéìòù0-9]{4,}", re.IGNORECASE)
 _SPLIT = re.compile(r"\b(?:e poi|poi|dopo|quindi|infine|;|\.\s)\s*", re.IGNORECASE)
+_TASK_LINE = re.compile(r"^\s*(?:\d+\s*[.)]|[-*])\s+(.+?)\s*$")
+
+# Tetto alle attivita' del piano: la pipeline ha gia' un limite di passi;
+# qui limitiamo quante attivita' un modello puo' proporre in un colpo solo.
+MAX_PLAN_TASKS = 5
+
+_PLAN_PROMPT = (
+    "Sei il Planner di ATLAS. Scomponi l'obiettivo in al massimo {max_tasks} "
+    "attivita' concrete e verificabili, in italiano, una per riga, numerate "
+    "(1. ..., 2. ...). Appoggiati SOLO sui fatti elencati: non inventare fatti "
+    "sull'utente. Niente titoli, niente commenti: solo le righe numerate.\n\n"
+    "Fatti:\n{facts}\n\nObiettivo: {goal}\nAttivita':"
+)
 
 
 class LimitExceeded(Exception):
@@ -63,16 +76,58 @@ def run_researcher(db: Session, settings: Settings, user_id: uuid.UUID,
     return out
 
 
-def run_planner(db: Session, user_id: uuid.UUID, inp: PlanInput) -> PlanOutput:
+def _parse_llm_tasks(text: str, max_tasks: int) -> list[PlanTask]:
+    """Estrae attivita' da righe numerate o puntate. Righe non conformi
+    vengono ignorate: meglio meno attivita' che testo inventato."""
+    tasks: list[PlanTask] = []
+    for line in text.splitlines():
+        m = _TASK_LINE.match(line)
+        if m and m.group(1).strip():
+            tasks.append(PlanTask(title=m.group(1).strip(), priority=len(tasks) + 1))
+        if len(tasks) >= max_tasks:
+            break
+    return tasks
+
+
+def _llm_tasks(db: Session, settings: Settings, user_id: uuid.UUID,
+               inp: PlanInput) -> tuple[list[PlanTask], str | None]:
+    """Piano dal modello configurato (spec 5G): se un LLM e' attivo e risponde
+    con righe numerate valide, il piano viene da lui. Qualsiasi fallimento
+    (provider assente o irraggiungibile, risposta non parsabile) torna alla
+    baseline rule-based: la pipeline non dipende mai dal modello.
+    Restituisce (attivita', provider usato o None)."""
+    from ..services.router import ModelRouter
+
+    router = ModelRouter(settings)
+    prompt = _PLAN_PROMPT.format(
+        max_tasks=MAX_PLAN_TASKS, goal=inp.goal,
+        facts="\n".join(f"- {f}" for f in inp.facts))
+    try:
+        text, used = router.answer(prompt, [], db=db, user_id=user_id)
+    except Exception:  # provider giu' o risposta rotta: resta la baseline
+        return [], None
+    if "extractive" in used:  # nessun LLM configurato, o fallback estrattivo
+        return [], None
+    return _parse_llm_tasks(text, MAX_PLAN_TASKS), used
+
+
+def run_planner(db: Session, settings: Settings, user_id: uuid.UUID,
+                inp: PlanInput) -> PlanOutput:
     start = time.monotonic()
     tasks: list[PlanTask] = []
+    mode = "rule-based"
     if inp.facts:
-        parts = [p.strip() for p in _SPLIT.split(inp.goal) if p.strip()]
-        if len(parts) <= 1:
-            parts = [inp.goal.strip()]
-        for i, part in enumerate(parts, start=1):
-            tasks.append(PlanTask(title=part, priority=i))
-    out = PlanOutput(goal=inp.goal, tasks=tasks, based_on_facts=bool(inp.facts))
+        tasks, used = _llm_tasks(db, settings, user_id, inp)
+        if not tasks:
+            parts = [p.strip() for p in _SPLIT.split(inp.goal) if p.strip()]
+            if len(parts) <= 1:
+                parts = [inp.goal.strip()]
+            for i, part in enumerate(parts, start=1):
+                tasks.append(PlanTask(title=part, priority=i))
+        else:
+            mode = f"llm:{used}"
+    out = PlanOutput(goal=inp.goal, tasks=tasks, based_on_facts=bool(inp.facts),
+                     mode=mode)
     _log_run(db, user_id, "planner", inp, out, 1, start, "ok")
     return out
 

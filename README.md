@@ -6,9 +6,9 @@
 
 **Un sistema di intelligenza personale che ricorda, ragiona e prevede, con fonti verificabili, limiti dichiarati e zero costi.**
 
-![status](https://img.shields.io/badge/status-fase%205%20di%206-orange)
+![status](https://img.shields.io/badge/status-beta%20aperta-orange)
 ![cost](https://img.shields.io/badge/costo-0%E2%82%AC%20tutto%20locale-brightgreen)
-![tests](https://img.shields.io/badge/test-223%20verdi-brightgreen)
+[![CI](https://github.com/federicotaar/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/federicotaar/atlas/actions/workflows/ci.yml)
 
 </div>
 
@@ -105,8 +105,9 @@ proposte restano registrate ma non vengono eseguite ne' attivate.
 - **Memoria verificabile**: fonti, confidenza, date, sostituzioni invece di sovrascritture; rilevamento di contraddizioni.
 - **Recupero ibrido**: ricerca per similarità + testuale + recenza + confidenza, con pesi calibrati su un benchmark ripetibile. Sul set sintetico di 8 domande in `scripts/benchmark.py`: 88% (7/8) con il provider lessicale integrato (hash n-gram, baseline), 100% (8/8) con Ollama (embeddings semantici reali). Set piccolo e sintetico: indica che il meccanismo funziona, non l'accuratezza su dati reali.
 - **Knowledge Graph assistito**: entità e relazioni proposte dal testo nascono `pending` e diventano reali solo dopo conferma.
-- **Agenti Researcher / Planner / Critic**: messaggi strutturati, limiti di passi, timeout e budget applicati (non solo registrati), ogni esecuzione tracciata. *Baseline rule-based dichiarata, non prova di capacità generale.*
-- **Prediction Engine**: stime a intervallo dalla velocità reale di completamento, rifiuto esplicito quando i dati sono troppo pochi, confronto con l'esito alla data di verifica (`GET /predictions/due` elenca le scadenze; `POST /predictions/evaluate-due` verifica automaticamente le stime automatiche misurando lo stato reale delle attività, mentre le stime manuali restano da verificare a mano), errore e punteggio di Brier, metriche di calibrazione. La verifica automatica è un meccanismo su dati sintetici: l'accuratezza longitudinale reale si misura solo con mesi di utilizzo reale.
+- **Agenti Researcher / Planner / Critic**: messaggi strutturati, limiti di passi, timeout e budget applicati (non solo registrati), ogni esecuzione tracciata. Il Planner usa il modello configurato quando disponibile (percorso registrato come `llm:<provider>`) con fallback rule-based dichiarato; Researcher e Critic restano volutamente meccanici. *Baseline dichiarata, non prova di capacità generale.*
+- **Prediction Engine**: stime a intervallo dalla velocità reale di completamento, rifiuto esplicito quando i dati sono troppo pochi, confronto con l'esito alla data di verifica (`GET /predictions/due` elenca le scadenze; `POST /predictions/evaluate-due` verifica automaticamente le stime automatiche misurando lo stato reale delle attività, mentre le stime manuali restano da verificare a mano), errore e punteggio di Brier, metriche di calibrazione. Estimatore misurato con lo script ripetibile `scripts/validate_predictions.py` (risultati in [`docs/PREDICTIONS-VALIDATION.md`](docs/PREDICTIONS-VALIDATION.md), incluse le condizioni in cui sbaglia). L'accuratezza longitudinale reale si misura solo con mesi di utilizzo reale.
+- **Counterfactual Engine** (ricerca, spec 5J): scenari what-if espliciti sulla velocità osservata (`/counterfactual/what-if`), con delta fattuale/controfattuale, modello e precondizioni sempre dichiarati. Non è inferenza causale: finché non ci sono almeno 6 mesi di storia e 200 eventi, ogni scenario è marcato come esplorativo.
 - **Action Engine**: unica porta per le azioni (gli agenti non eseguono mai direttamente). Livelli 0/1/2: lettura con permesso per connettore, modifiche reversibili eseguite e annullabili, azioni verso altri con anteprima esatta e conferma esplicita ogni volta. Chiave di idempotenza contro doppie esecuzioni, esito registrato, annullamento quando possibile. Connettori fittizi per i test (calendario sintetico, bozze email) e connettori Google reali opzionali (calendario in sola lettura; Gmail: lettura della casella — lista e singoli messaggi, livello 0 — e bozze, livello 1; OAuth gratuito, token cifrati, setup in [`docs/CONNECTORS-GOOGLE.md`](docs/CONNECTORS-GOOGLE.md)): una bozza non è un invio e non esiste alcuna operazione di invio. I connettori reali sono validati solo con fixture sintetiche: nessun account reale è mai stato collegato.
 - **Strumenti dell'agente**: lettura/scrittura/elenco file nel workspace, shell a superficie ristretta (comandi validati prima dell'esecuzione, niente esecuzione arbitraria), ricerca web DuckDuckGo, lettura di pagine pubbliche (`fetch_url`: ogni destinazione e ogni redirect rivalidati — mai host locali, privati, link-local o metadata cloud — byte limitati, solo contenuti testuali), esecuzione Python nella stessa sandbox bubblewrap dei tool generati (niente rete, filesystem di sistema read-only, timeout 30s; senza bwrap l'esecuzione e' rifiutata, mai un fallback sull'host), lettura dei connettori Google autorizzati via `google_read` (azioni di livello 0 dell'ActionEngine), promemoria, skill salvate e proposta di nuovi tool (inattivi finche' non approvati). Le letture sono sempre libere; scritture, shell ed esecuzione codice chiedono conferma in modalita' ask/auto-safe. I contenuti letti da web o email sono marcati come fonte esterna non verificata (dati, non istruzioni) e entrano nel contesto del provider attivo: con un provider cloud escono dal PC verso quel provider.
 - **Connettore Telegram**: bot ufficiale creato con @BotFather; il token resta cifrato sul dispositivo dell'utente. L'accoppiamento è sempre avviato dall'utente dalla sua app Telegram, con QR o codice monouso valido 15 minuti (rigenerabile). Nell'app desktop i messaggi arrivano all'agente (strumenti, memoria, conferme) e l'allowlist comprende il proprietario accoppiato più eventuali contatti approvati dalla card Richieste di pairing; gli sconosciuti non ricevono mai risposta. In server mode resta la pipeline classica con citazioni, solo proprietario.
@@ -116,11 +117,19 @@ proposte restano registrate ma non vengono eseguite ne' attivate.
 - **Interfacce**: API FastAPI, chat web React con dashboard, app desktop Tauri (Linux e macOS), CLI `atlas`, Docker Compose.
 
 Lo stato onesto di ogni fase è in
-[`docs/ROADMAP-STATUS.md`](docs/ROADMAP-STATUS.md): le fasi 0–6 sono
-implementate e testate in CI (242 test backend, frontend, job Ollama reale,
-compose e smoke desktop end-to-end). La fase 6 si chiude solo con la beta
-con persone reali, che **resta aperta**; il Counterfactual Engine (ricerca
-facoltativa) **non è implementato**.
+[`docs/ROADMAP-STATUS.md`](docs/ROADMAP-STATUS.md). Il codice delle fasi 0–5 è
+presente e coperto da test automatici; il consolidamento tecnico della fase 6
+è fatto, ma la fase 6 si chiude solo con la beta con persone reali, che
+**resta aperta**.
+
+**Test e CI, in chiaro.** Il badge sopra è lo stato reale dell'ultimo run della
+CI principale (backend con PostgreSQL, frontend, job Ollama, compose, smoke
+desktop): se è rosso, la CI è rossa. Non riportiamo qui un numero fisso di test
+perché andava fuori sincronia a ogni commit; il conteggio esatto sta nel log del
+job `backend` (`pytest -q`). Il Planner può usare un LLM configurato (con
+fallback rule-based), Telegram e WhatsApp sono
+validati solo con test simulati e nessun connettore Google è mai stato provato
+con un account reale.
 
 ## Avvio rapido (Docker Compose)
 

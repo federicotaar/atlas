@@ -1,3 +1,7 @@
+# Desktop app pipeline: builds the desktop/frontend bundle on pushes that touch
+# # desktop, frontend or backend code, on published releases and on manual
+# # dispatch. Has contents:write so release builds can attach artifacts.
+
 name: desktop
 
 permissions:
@@ -23,9 +27,9 @@ jobs:
         os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
@@ -37,13 +41,14 @@ jobs:
         with:
           workspaces: desktop
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: wa-bridge/go.mod
+          cache-dependency-path: wa-bridge/go.sum
 
       # I bundle pubblicati DEVONO contenere entrambi i sidecar per ogni
       # piattaforma pubblicizzata: backend Python (PyInstaller) e bridge
@@ -180,7 +185,7 @@ jobs:
 
       - name: Artifact Linux
         if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: atlas-desktop-linux
           path: |
@@ -190,7 +195,7 @@ jobs:
 
       - name: Artifact Windows
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: atlas-desktop-windows
           path: desktop/target/release/bundle/nsis/*.exe
@@ -198,7 +203,7 @@ jobs:
 
       - name: Artifact macOS
         if: runner.os == 'macOS'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: atlas-desktop-macos
           path: desktop/target/release/bundle/dmg/*.dmg
@@ -232,14 +237,14 @@ jobs:
       ATLAS_CODES_API_URL: http://127.0.0.1:8787
       ATLAS_CODES_PUBLIC_KEY: 09cFDfgokyaH231e4C2w_JEP6W3WQ86q_C6viHi-Hlc
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
       - name: Scarica AppImage dalla build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: atlas-desktop-linux
           path: /tmp/art
@@ -420,11 +425,18 @@ jobs:
           git config user.email "ci@fredrichlabs.invalid"
           git add -A docs/assets/
           git commit -m "ci: screenshot smoke desktop (render Xvfb) [skip ci]" || echo "nessuna modifica"
-          git push
+          # Push best-effort: se main avanza mentre il job gira (push concorrenti
+          # su main), il push viene rifiutato. Non deve fallire la pipeline: la
+          # prova di render e' gia' nei passaggi precedenti e gli screenshot
+          # restano comunque come artifact del job (step successivo).
+          if ! git push; then
+            echo "push screenshot rifiutato (main avanzato nel frattempo): riprovo con rebase"
+            git pull --rebase origin main && git push || echo "push screenshot saltato: screenshot solo come artifact"
+          fi
 
       - name: Artifact smoke screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: atlas-desktop-smoke-linux
           path: |
@@ -440,7 +452,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Scarica tutti i bundle
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: /tmp/art
       - name: Upload binari sulla release

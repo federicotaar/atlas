@@ -9,10 +9,10 @@ Le fasi finiscono quando passano i test di uscita, non per calendario.
 | 1 | Grafo entità/relazioni, tipi completi, contraddizioni, conversazioni | **Implementata** (questo repo) |
 | 2 | Agenti Researcher/Planner/Critic, agent_runs | **Implementata** (questo repo) |
 | 3 | Previsioni con intervalli, verifica e calibrazione | **Implementata** (questo repo) |
-| 4 | Connettori, Action Engine con permessi | **Implementata** (questo repo; connettori Google reali opzionali, validati solo su fixture sintetiche) |
-| 5 | Time Machine, dashboard, involucro desktop Tauri | **Implementata** (questo repo) |
+| 4 | Connettori, Action Engine con permessi | **Codice presente, non provato con account reali** (connettori Google, Telegram e WhatsApp validati solo con fixture e test simulati) |
+| 5 | Time Machine, dashboard, involucro desktop Tauri | **Implementata** (questo repo); build desktop in CI, la CI principale va tenuta verde |
 | 6 | Consolidamento per la beta | **Consolidamento tecnico implementato**; la beta con persone reali resta aperta |
-| ricerca | Counterfactual Engine | Non implementata (ricerca, richiede dati storici reali) |
+| ricerca | Counterfactual Engine | **Primo modello esplicito implementato** (scenari what-if sulla velocita' osservata); precondizioni 5J misurate e applicate: senza mesi di dati reali ogni scenario e' dichiarato esplorativo |
 
 ## Uscita fase 0 (dalla specifica) e stato
 
@@ -46,11 +46,17 @@ Le fasi finiscono quando passano i test di uscita, non per calendario.
 - [x] Pipeline `POST /agents/run`: Researcher -> Planner -> Critic; il Critic ha l'ultima parola
 - [x] Gate: il Critic individua errori inseriti di proposito (test con attivita "piantata" senza fonte)
 
-Gli agenti sono rule-based e locali: niente chiamate a modelli esterni.
-Questa e una BASELINE meccanica della struttura richiesta (messaggi
+Il Planner usa il modello linguistico configurato quando ne esiste uno
+(spec 5G): se l'LLM risponde con attivita' valide il piano viene da lui
+(registrato come `mode: llm:<provider>` in `agent_runs`); con provider
+assente, irraggiungibile o risposta non parsabile torna alla baseline
+rule-based senza bloccarsi (`mode: rule-based`). Test con provider finto
+per entrambi i percorsi. Researcher (recupero) e Critic restano
+VOLUTAMENTE meccanici: il Critic e' un verificatore, non un generatore.
+Questa resta una baseline della struttura richiesta (messaggi
 strutturati, limiti, registro, ultima parola del Critic), NON prova di
-capacita generale di ricerca o pianificazione intelligente: quella richiede
-un modello linguistico locale (Ollama) e valutazione su casi reali.
+capacita generale di ricerca o pianificazione intelligente: quella
+richiede valutazione su casi reali.
 I limiti (passi, timeout, budget) sono APPLICATI, non solo registrati: test
 dedicati verificano che la pipeline si fermi (stopped_reason) quando un
 limite scatta. Il Critic controlla l'appoggio sostanziale (parole di
@@ -64,6 +70,11 @@ subordina a un bisogno concreto con test.
 - Gli embeddings di default (`local`) sono lessicali (feature hashing), non
   semantici profondi: senza Ollama la ricerca per significato è limitata alla
   sovrapposizione di parole. Con Ollama (`nomic-embed-text`) diventa semantica.
+- Il percorso Ollama è verificato in CI con chiamate reali a un server Ollama
+  vero (job `ollama`, `scripts/check_ollama.py`: embeddings + generazione),
+  ma con modelli piccoli per i limiti del runner (`nomic-embed-text`,
+  `smollm2:135m`): prova che il percorso funziona, non la qualità di un
+  modello grande.
 - Il rilevamento contraddizioni è euristico (parole condivise + valori diversi
   nella stessa categoria): produce proposte, mai risoluzioni automatiche.
 - L'estrazione di entità/relazioni è rule-based e richiede sempre conferma
@@ -83,6 +94,10 @@ subordina a un bisogno concreto con test.
 Metodo dichiarato: la stima automatica usa solo la velocita di completamento
 delle attivita (attivita chiuse per settimana ISO); non usa modelli
 linguistici. Le verifiche sono oneste anche quando l'esito e sfavorevole.
+Validazione ripetibile dell'estimatore: `scripts/validate_predictions.py`,
+risultati in `docs/PREDICTIONS-VALIDATION.md` (regimi sintetici dichiarati:
+il meccanismo calcola bene cio' che dichiara; la forcella NON copre il
+reale quando il ritmo cambia, limite del modello lineare, dichiarato).
 
 ## Uscita fase 4 (dalla specifica) e stato
 
@@ -146,11 +161,25 @@ beta non e fatta.
 
 ## Counterfactual Engine (ricerca parallela, facoltativa)
 
-Non implementato. La specifica (sez. 5J) pone precondizioni esplicite:
-almeno sei mesi di eventi affidabili e centinaia di eventi registrati,
-modello esplicito (non "chiedi a un LLM di immaginare"). Senza dati reali
-longitudinali un prototipo misurerebbe solo se stesso: dichiarato apertamente
-invece di simulare la funzione.
+Implementato un primo modello esplicito, come la specifica (sez. 5J)
+richiede (niente "chiedi a un LLM di immaginare"):
+
+- `GET /counterfactual/status` misura le precondizioni 5J sui dati reali
+  (almeno 6 mesi di storia, almeno 200 eventi) e le riporta sempre;
+- `POST /counterfactual/what-if` confronta la stima fattuale con scenari
+  controfattuali dichiarati (velocita' scalata, settimane migliori/peggiori
+  osservate, attivita' in piu' gia' chiuse) usando lo stesso modello lineare
+  del Prediction Engine e mostrando il delta;
+- ogni risposta dichiara modello, dati usati e precondizioni: finche' non
+  sono soddisfatte lo scenario e' marcato `exploratory` (esplorazione
+  meccanica, non conclusione); se i dati non bastano nemmeno per la stima
+  base lo scenario e' rifiutato con la ragione esplicita;
+- non e' inferenza causale e non pretende di esserlo: e' scritto nel
+  modello dichiarato in ogni risposta.
+
+Cosa manca per la versione piena della ricerca: mesi di dati reali
+longitudinali (le precondizioni 5J) e un modello che stimi effetti causali
+invece di ricalcolare scenari.
 
 ## Connettori Google reali (fase 4: calendario read-only, bozze email)
 

@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from ..models import AgentRun, Connector, EngineAction, Event, Memory, Prediction, Project
+from .dates import aware as _aware
 from .predictions import due_predictions
 from .predictions import metrics as prediction_metrics
 
@@ -33,12 +34,6 @@ def set_agent_jobs_provider(provider) -> None:
     solo i connettori classici."""
     global _agent_jobs_provider
     _agent_jobs_provider = provider
-
-
-def _aware(dt: datetime) -> datetime:
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt
 
 
 def build_dashboard(db: Session, user_id: uuid.UUID,

@@ -11,6 +11,9 @@
 set -e
 sudo apt-get install -y xdotool tesseract-ocr imagemagick wmctrl >/dev/null
 export DISPLAY=:98
+# Versione attesa letta dal backend: non va piu' fissata a mano a ogni release.
+EXPECTED_VERSION=$(python3 -c 'import re;print(re.search(r"__version__ = \"([^\"]+)\"", open("backend/app/__init__.py").read()).group(1))')
+echo "versione backend attesa: $EXPECTED_VERSION"
 export ATLAS_DESKTOP_DATA_DIR=/tmp/atlas-ci-reserve
 
 # --- vecchia API 2.0.x (versionless) su 8000 -------------------------------

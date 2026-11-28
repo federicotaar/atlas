@@ -26,6 +26,9 @@ class PlanOutput(BaseModel):
     goal: str
     tasks: list[PlanTask]
     based_on_facts: bool
+    # chi ha prodotto il piano: "rule-based" (baseline meccanica) oppure
+    # "llm:<provider>" quando il modello configurato ha risposto davvero
+    mode: str = "rule-based"
 
 
 class CriticInput(BaseModel):

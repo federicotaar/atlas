@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from ..models import Memory, Prediction
+from .dates import aware as _aware
 
 MIN_WEEKS = 2
 
@@ -70,6 +71,19 @@ def open_tasks(db: Session, user_id: uuid.UUID) -> int:
             .count())
 
 
+def _interval(remaining: int, rates: list[float]) -> tuple[float, float, float]:
+    """Settimane al completamento (centrale, bassa, alta) da velocita osservate.
+
+    L'intervallo viene dalla variabilita delle settimane: la stima rapida usa
+    media+spread, quella lenta media-spread (mai sotto zero). Pura: niente DB."""
+    mean_rate = statistics.fmean(rates)
+    spread = statistics.pstdev(rates) if len(rates) > 1 else 0.0
+    central = remaining / mean_rate
+    slow = max(mean_rate - spread, 1e-9)
+    fast = mean_rate + spread
+    return round(central, 1), round(remaining / fast, 1), round(remaining / slow, 1)
+
+
 def estimate_completion(db: Session, user_id: uuid.UUID) -> Estimate:
     """Stima le settimane al completamento delle attivita aperte."""
     weekly = weekly_completion(db, user_id)
@@ -91,18 +105,12 @@ def estimate_completion(db: Session, user_id: uuid.UUID) -> Estimate:
             data=data,
         )
     rates = list(weekly.values())
-    mean_rate = statistics.fmean(rates)
-    spread = statistics.pstdev(rates) if len(rates) > 1 else 0.0
-    central = remaining / mean_rate
-    slow = max(mean_rate - spread, 1e-9)
-    fast = mean_rate + spread
-    low = remaining / fast
-    high = remaining / slow
+    central, low, high = _interval(remaining, rates)
     return Estimate(
         possible=True,
-        central=round(central, 1),
-        low=round(low, 1),
-        high=round(high, 1),
+        central=central,
+        low=low,
+        high=high,
         data=data,
         assumptions=("Velocita futura simile alla media delle settimane osservate; "
                      "l'insieme delle attivita aperte non cambia."),
@@ -113,6 +121,24 @@ def brier_score(probability: float, happened: bool) -> float:
     return round((probability - (1.0 if happened else 0.0)) ** 2, 4)
 
 
+def calibration_buckets(pairs: list[tuple[float, float]]) -> dict[str, dict]:
+    """Curva di calibrazione a bucket da 0.1: per fascia, conteggio,
+    probabilita media dichiarata e frequenza reale degli esiti. Pura."""
+    buckets: dict[str, dict] = {}
+    for prob, outcome in pairs:
+        b = min(int(prob * 10), 9)
+        key = f"{b / 10:.1f}-{(b + 1) / 10:.1f}"
+        buck = buckets.setdefault(key, {"count": 0, "avg_probability": 0.0, "frequency": 0.0})
+        buck["count"] += 1
+        buck["avg_probability"] += prob
+        buck["frequency"] += 1.0 if outcome == 1.0 else 0.0
+    for buck in buckets.values():
+        n = buck["count"]
+        buck["avg_probability"] = round(buck["avg_probability"] / n, 3)
+        buck["frequency"] = round(buck["frequency"] / n, 3)
+    return buckets
+
+
 def metrics(db: Session, user_id: uuid.UUID) -> dict:
     """Accuratezza storica (spec 5E: errore assoluto, Brier, calibrazione)."""
     verified = (db.query(Prediction)
@@ -120,20 +146,8 @@ def metrics(db: Session, user_id: uuid.UUID) -> dict:
                 .all())
     abs_errors = [p.error for p in verified if p.error is not None]
     briers = [p.brier for p in verified if p.brier is not None]
-    buckets: dict[str, dict] = {}
-    for p in verified:
-        if p.probability is None or p.outcome is None:
-            continue
-        b = min(int(p.probability * 10), 9)
-        key = f"{b / 10:.1f}-{(b + 1) / 10:.1f}"
-        buck = buckets.setdefault(key, {"count": 0, "avg_probability": 0.0, "frequency": 0.0})
-        buck["count"] += 1
-        buck["avg_probability"] += p.probability
-        buck["frequency"] += 1.0 if p.outcome == 1.0 else 0.0
-    for buck in buckets.values():
-        n = buck["count"]
-        buck["avg_probability"] = round(buck["avg_probability"] / n, 3)
-        buck["frequency"] = round(buck["frequency"] / n, 3)
+    buckets = calibration_buckets([(p.probability, p.outcome) for p in verified
+                                   if p.probability is not None and p.outcome is not None])
     return {
         "verified_count": len(verified),
         "mean_absolute_error": round(statistics.fmean(abs_errors), 3) if abs_errors else None,
@@ -145,8 +159,6 @@ def metrics(db: Session, user_id: uuid.UUID) -> dict:
 MANUAL_SOURCE = "dichiarata dall'utente"
 
 
-def _aware(dt: datetime) -> datetime:
-    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
 def due_predictions(db: Session, user_id: uuid.UUID,

@@ -65,7 +65,7 @@ def run_pipeline(body: AgentPipelineIn, db: Session = Depends(get_db),
     if (hit := check_limits(research.facts)) is not None:
         return hit
 
-    plan = core.run_planner(db, user.id, PlanInput(goal=body.goal, facts=research.facts))
+    plan = core.run_planner(db, settings, user.id, PlanInput(goal=body.goal, facts=research.facts))
     steps += 1
     if (hit := check_limits(research.facts)) is not None:
         return hit

@@ -23,6 +23,10 @@ _NON_ENTITY = {
     "Oggi", "Ieri", "Mentre", "Dopo", "Prima", "Poi", "Attenzione", "Salvato",
     "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica",
     "Lunedi", "Martedi", "Mercoledi", "Giovedi", "Venerdi",
+    "Anche", "Quindi", "Perciò", "Percio", "Inoltre", "Allora", "Ecco",
+    "Forse", "Anzi", "Comunque", "Infatti", "Invece",
+    "Stasera", "Stamattina", "Stanotte", "Stamani",
+    "Ciao", "Grazie", "Prego", "Salve", "Buongiorno", "Buonasera",
     "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
     "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre",
 }
@@ -31,6 +35,10 @@ _REL_PATTERNS = (
     (re.compile(r"^(.+?)\s+usa\s+(.+)$", re.IGNORECASE), "usa"),
     (re.compile(r"^(.+?)\s+dipende\s+da\s+(.+)$", re.IGNORECASE), "dipende_da"),
     (re.compile(r"^(.+?)\s+porta\s+avanti\s+(.+)$", re.IGNORECASE), "porta_avanti"),
+    (re.compile(r"^(.+?)\s+studia\s+(?:(?:a|da|presso|in|al|alla)\s+|all')(.+)$", re.IGNORECASE), "studia_a"),
+    (re.compile(r"^(.+?)\s+abita\s+(?:a|in|presso)\s+(.+)$", re.IGNORECASE), "abita_a"),
+    (re.compile(r"^(.+?)\s+collabora\s+con\s+(.+)$", re.IGNORECASE), "collabora_con"),
+    (re.compile(r"^(.+?)\s+fa\s+parte\s+(?:(?:di|del|della|dei|degli|delle)\s+|dell')(.+)$", re.IGNORECASE), "fa_parte_di"),
 )
 
 
@@ -60,6 +68,9 @@ def _candidates(text: str) -> list[str]:
 def _guess_kind(name: str, project_names: set[str]) -> str:
     if name.lower() in project_names:
         return "project"
+    # "Progetto Mercurio" ha due parole ma non e' una persona.
+    if name.split()[0].lower() in ("progetto", "project"):
+        return "concept"
     if len(name.split()) >= 2:
         return "person"
     return "concept"
@@ -81,6 +92,21 @@ def _get_or_propose(db: Session, user_id: uuid.UUID, name: str, kind: str,
     return ent
 
 
+def extract_relations(text: str) -> list[tuple[str, str, str]]:
+    """Triplette (soggetto, relazione, oggetto) candidate dal testo.
+
+    Pura (nessun DB): propose_from_text la usa e i test la coprono da sola."""
+    out: list[tuple[str, str, str]] = []
+    for pattern, relation in _REL_PATTERNS:
+        m = pattern.match(text.strip())
+        if not m:
+            continue
+        left = m.group(1).strip()
+        right = m.group(2).strip().rstrip(".")
+        out.append((left, relation, right))
+    return out
+
+
 def propose_from_text(db: Session, user_id: uuid.UUID, text: str,
                       memory_id: uuid.UUID | None = None,
                       source_id: uuid.UUID | None = None) -> tuple[list[Entity], list[Relationship]]:
@@ -96,11 +122,7 @@ def propose_from_text(db: Session, user_id: uuid.UUID, text: str,
         by_name[name.lower()] = ent
 
     relationships: list[Relationship] = []
-    for pattern, relation in _REL_PATTERNS:
-        m = pattern.match(text.strip())
-        if not m:
-            continue
-        left, right = m.group(1).strip(), m.group(2).strip().rstrip(".")
+    for left, relation, right in extract_relations(text):
         left_names = [n for n in _candidates(left)] or ([left] if 2 <= len(left) <= 60 else [])
         right_names = [n for n in _candidates(right)] or ([right] if 2 <= len(right) <= 60 else [])
         for ln in left_names:
@@ -154,3 +176,17 @@ def project_links(db: Session, user_id: uuid.UUID) -> list[Relationship]:
     rels = db.query(Relationship).filter(Relationship.user_id == user_id,
                                          Relationship.status == "confirmed").all()
     return [r for r in rels if r.from_entity.kind == "project" or r.to_entity.kind == "project"]
+
+def graph_stats(db: Session, user_id: uuid.UUID) -> dict:
+    """Conteggi del grafo: entita per (kind, status) e relazioni per
+    (relation, status). Vista riassuntiva per dashboard e diagnostica."""
+    ent_rows = (db.query(Entity.kind, Entity.status, func.count())
+                .filter(Entity.user_id == user_id)
+                .group_by(Entity.kind, Entity.status).all())
+    rel_rows = (db.query(Relationship.relation, Relationship.status, func.count())
+                .filter(Relationship.user_id == user_id)
+                .group_by(Relationship.relation, Relationship.status).all())
+    return {
+        "entities": {f"{kind}/{status}": n for kind, status, n in ent_rows},
+        "relationships": {f"{rel}/{status}": n for rel, status, n in rel_rows},
+    }

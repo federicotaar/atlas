@@ -1,3 +1,11 @@
+"""Punto di ingresso del backend ATLAS.
+
+Costruisce l'app FastAPI: CORS per il frontend, gestori d'errore centrali
+(eccetto la forma unica in `errors.py`) e tutti i router (auth, memorie,
+progetti, eventi, fonti, agenti, previsioni, azioni, connettori).
+All'avvio verifica il collegamento al database cosi un backend senza DB
+fallisce subito e non alla prima richiesta.
+"""
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text as sql_text
@@ -12,6 +20,7 @@ from .routers import (
     ask,
     auth,
     conversations,
+    counterfactual,
     dashboard,
     events,
     graph,
@@ -55,6 +64,7 @@ app.include_router(graph.router)
 app.include_router(conversations.router)
 app.include_router(agents.router)
 app.include_router(predictions.router)
+app.include_router(counterfactual.router)
 app.include_router(actions.router)
 app.include_router(timemachine.router)
 app.include_router(dashboard.router)

@@ -110,3 +110,86 @@ def test_combine_score_weights():
     relevance, score = combine_score(1.0, 1.0, 1.0, 1.0, 0.55, 0.25, 0.1, 0.1)
     assert relevance == 0.8
     assert abs(score - 1.0) < 1e-9
+
+
+def test_classify_declarative_with_question_word_is_new_info():
+    assert classify("Mi chiedo quando parte il treno") == "new_info"
+    assert classify("Ho capito come funziona il deploy") == "new_info"
+
+
+def test_cosine_zero_vector_is_zero_not_error():
+    e = LocalHashEmbedder()
+    assert cosine(e.embed(""), e.embed("test")) == 0.0
+
+
+def test_embedder_bigrams_make_word_order_matter():
+    e = LocalHashEmbedder()
+    ab = e.embed("cane gatto")
+    ba = e.embed("gatto cane")
+    assert ab == e.embed("cane gatto")
+    assert cosine(ab, ba) < 1.0
+
+
+def test_extractive_answer_lists_memories_with_citations():
+    from app.services.generation import ExtractiveGenerator
+    out = ExtractiveGenerator().answer("q?", [{"content": "il deploy e venerdi"},
+                                              {"content": "il server e Oracle"}])
+    assert "1. il deploy e venerdi [M1]" in out
+    assert "2. il server e Oracle [M2]" in out
+
+def test_action_words_do_not_match_inside_unrelated_words():
+    from app.services.classifier import classify
+    for text in ('What is a bookmark?', 'How does a paycheck work?', 'When is the sender available?'):
+        assert classify(text)=='question'
+
+def test_actions_match_at_punctuation_boundaries():
+    from app.services.classifier import classify
+    for text in ('send: hello','Please BUY milk','manda, per favore'):
+        assert classify(text)=='action_request'
+
+def test_standard_analysis_spellings():
+    from app.services.classifier import classify
+    for text in ('analyze this text','analyse this text','summarise this text'):
+        assert classify(text)=='analysis'
+
+def test_statement_prefix_preserves_the_fact():
+    from app.services.classifier import extract_statement
+    assert extract_statement('Remember that I like tea')=='I like tea'
+    assert extract_statement('  a plain fact  ')=='a plain fact'
+    assert extract_statement('ricorda che domani studio')=='domani studio'
+
+def test_contradiction_calendar_aliases_and_boundaries():
+    from app.services.contradictions import is_possible_contradiction
+    for first, second in (("lunedì", "lunedi"), ("lunedì", "monday"),
+                          ("marzo", "march"), ("MARCH", "march")):
+        assert not is_possible_contradiction("Consegna database prevista " + first,
+                                             "Consegna database prevista " + second)[0]
+    assert is_possible_contradiction("Consegna database prevista monday",
+                                      "Consegna database prevista tuesday")[0]
+    assert is_possible_contradiction("Consegna database prevista aprile",
+                                      "Consegna database prevista march")[0]
+    assert not is_possible_contradiction("Consegna database prevista marciano",
+                                         "Consegna database prevista aprile")[0]
+
+
+def test_contradiction_equivalent_decimal_values():
+    from app.services.contradictions import is_possible_contradiction
+    for first, second in (("1.0", "1"), ("1,50", "1.5"), ("01", "1")):
+        assert not is_possible_contradiction("Budget progetto database " + first,
+                                             "Budget progetto database " + second)[0]
+    assert is_possible_contradiction("Budget progetto database 1.5",
+                                      "Budget progetto database 2.5")[0]
+
+def test_reminder_is_saved_not_actioned():
+    assert classify("Ricordami di comprare il latte") == "new_info"
+    assert classify("Ricorda di inviare il report") == "new_info"
+    assert classify("Non dimenticare di pagare la bolletta") == "new_info"
+
+
+def test_extract_statement_ricordami():
+    assert extract_statement("Ricordami di chiamare mamma") == "chiamare mamma"
+    assert extract_statement("Non dimenticare: il treno parte alle 8") == "il treno parte alle 8"
+
+def test_dimmi_is_a_question():
+    assert classify("Dimmi quando e la scadenza") == "question"
+    assert classify("Dimmi che database usa il progetto") == "question"

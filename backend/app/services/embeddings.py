@@ -44,6 +44,8 @@ class LocalHashEmbedder:
     name = "local-hash"
 
     def __init__(self, dim: int = 768):
+        if dim < 1:
+            raise ValueError("dim deve essere >= 1")
         self.dim = dim
 
     def embed(self, text: str) -> list[float]:
@@ -57,6 +59,10 @@ class LocalHashEmbedder:
         if norm == 0.0:
             return vec
         return [v / norm for v in vec]
+
+    def embed_many(self, texts: list[str]) -> list[list[float]]:
+        """Embedding di piu' testi, nello stesso ordine di input."""
+        return [self.embed(t) for t in texts]
 
 
 class OllamaEmbedder:
@@ -82,6 +88,11 @@ class OllamaEmbedder:
             raise ModelUnavailable(f"Ollama embeddings non disponibili: {exc}") from exc
 
 
+def dot(a: list[float], b: list[float]) -> float:
+    """Prodotto scalare; per vettori gia' normalizzati coincide con il coseno."""
+    return sum(x * y for x, y in zip(a, b))
+
+
 def cosine(a: list[float], b: list[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b))
     na = math.sqrt(sum(x * x for x in a))
@@ -91,7 +102,26 @@ def cosine(a: list[float], b: list[float]) -> float:
     return dot / (na * nb)
 
 
+def euclidean(a: list[float], b: list[float]) -> float:
+    """Distanza euclidea tra due vettori della stessa dimensione."""
+    if len(a) != len(b):
+        raise ValueError("i vettori devono avere la stessa dimensione")
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+
+
 def build_embedder(settings: Settings) -> EmbeddingProvider:
     if settings.embed_provider == "ollama":
         return OllamaEmbedder(settings.ollama_base_url, settings.ollama_embed_model, settings.model_call_timeout_s)
     return LocalHashEmbedder(settings.embedding_dim)
+
+
+def top_k(query: list[float], candidates: list[tuple[str, list[float]]], k: int = 5,
+          min_score: float = 0.0) -> list[tuple[str, float]]:
+    """I k candidati (id, vettore) piu' simili alla query per coseno, in ordine
+    decrescente. Scarta chi sta sotto min_score; parita' risolte per id."""
+    if k < 1:
+        return []
+    scored = [(cid, cosine(query, vec)) for cid, vec in candidates]
+    scored = [(cid, s) for cid, s in scored if s >= min_score and s > 0.0]
+    scored.sort(key=lambda item: (-item[1], item[0]))
+    return scored[:k]
