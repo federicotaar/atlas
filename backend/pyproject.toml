@@ -25,6 +25,7 @@ dependencies = [
   "cryptography>=43",
   "pyyaml>=6",
   "python-telegram-bot>=21",
+  "tzdata>=2024.1",  # senza tzdata di sistema (Windows, immagini minime) ZoneInfo fallisce
 ]
 
 [project.optional-dependencies]
