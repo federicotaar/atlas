@@ -472,6 +472,7 @@ def run_cli(registry: ProviderRegistry, *, active: str | None = None,
     # Memoria persistente (spec sez. 5): cronologia per (mittente, canale) -
     # la CLI e' ("locale", "cli") - piu' note /remember iniettate a richiesta.
     store = MemoryStore(workspace / "memory.db")
+    ctx.memory = store
     history: list[dict] = store.history("locale", "cli")
 
     # Checkpoint dei task lunghi (stage 12): una conversazione interrotta
@@ -964,6 +965,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     dotenv = load_dotenv(Path(".env"))  # chiavi provider: solo da qui/ambiente
+    from .agent import secrets_store
+    secrets_store.load_into_env()      # token collegati da chat (archivio locale 0600)
     try:
         config_path = Path(args.config) if args.config else find_config()
         registry = ProviderRegistry.from_file(config_path)
@@ -981,7 +984,7 @@ def main(argv: list[str] | None = None) -> None:
     secret_values = list(dotenv.values()) + [
         v for k, v in os.environ.items()
         if any(mark in k.upper() for mark in ("API_KEY", "TOKEN", "SECRET"))]
-    secrets = SecretFilter(secret_values)
+    secrets = SecretFilter(secret_values + secrets_store.values())
     if args.web:
         from .webui import run_webui
         try:
