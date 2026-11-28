@@ -26,10 +26,14 @@ def urllib_transport(method: str, url: str, headers: Mapping[str, str],
                      body: Any | None) -> tuple[int, Any]:
     """Trasporto reale: JSON in, JSON out, byte e tempo limitati, nessun proxy
     ereditato dall'ambiente. Restituisce (status, corpo decodificato)."""
-    data = None if body is None else json.dumps(body).encode()
     hdrs = dict(headers)
-    if data is not None:
-        hdrs.setdefault("Content-Type", "application/json")
+    if isinstance(body, str):          # corpo gia' codificato (form), es. token OAuth
+        data = body.encode()
+        hdrs.setdefault("Content-Type", "application/x-www-form-urlencoded")
+    else:
+        data = None if body is None else json.dumps(body).encode()
+        if data is not None:
+            hdrs.setdefault("Content-Type", "application/json")
     req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
