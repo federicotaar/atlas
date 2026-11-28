@@ -18,12 +18,21 @@ else
 fi
 # --add-data porta config/providers.yaml nel bundle: l'agente desktop
 # (montato a /agent) lo cerca in _MEIPASS/config al primo avvio.
+# La dashboard (frontend/dist) viene inclusa nel sidecar: il backend la serve su
+# http://127.0.0.1:<porta>/ e il launcher la apre nel browser (nessuna finestra).
+UI_ARGS=()
+if [ -d "../frontend/dist" ]; then
+  UI_ARGS=(--add-data "../frontend/dist:frontend_dist")
+else
+  echo "ATTENZIONE: frontend/dist assente, il sidecar non servira' la dashboard" >&2
+fi
 pyinstaller --onefile --name "atlas-backend-${TARGET}" \
   --paths . \
   --hidden-import sqlite_vec \
   --collect-all sqlite_vec \
   --collect-submodules app \
   --add-data "../config/providers.yaml:config" \
+  "${UI_ARGS[@]}" \
   desktop_main.py
 mkdir -p ../desktop/bin
 mv "dist/atlas-backend-${TARGET}"* ../desktop/bin/
