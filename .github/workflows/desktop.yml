@@ -50,6 +50,14 @@ jobs:
           go-version-file: wa-bridge/go.mod
           cache-dependency-path: wa-bridge/go.sum
 
+      # Il frontend va costruito PRIMA del sidecar: il backend impacchettato
+      # serve la dashboard (frontend/dist) su http://127.0.0.1:<porta>/.
+      - name: Build frontend (vite)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
       # I bundle pubblicati DEVONO contenere entrambi i sidecar per ogni
       # piattaforma pubblicizzata: backend Python (PyInstaller) e bridge
       # WhatsApp (Go). Senza, externalBin fallisce o l'app parte senza
@@ -77,12 +85,6 @@ jobs:
       - name: Genera icone dal logo approvato
         working-directory: desktop
         run: npx --yes @tauri-apps/cli@^2 icon app-icon.svg
-
-      - name: Build frontend (vite)
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
 
       # Workaround runner: i download degli strumenti di bundle dalle release
       # GitHub (host github.com/releases/download) rispondono 504 in modo
@@ -227,6 +229,7 @@ jobs:
           --health-timeout 3s
           --health-retries 20
     env:
+      INSTINCTT_WINDOW: "1"
       ATLAS_DATABASE_URL: postgresql+psycopg://atlas:atlas@localhost:5432/atlas
       ATLAS_EMBED_PROVIDER: local
       ATLAS_LLM_PROVIDER: extractive
