@@ -8,7 +8,7 @@
 
 ![status](https://img.shields.io/badge/status-beta%20aperta-orange)
 ![cost](https://img.shields.io/badge/costo-0%E2%82%AC%20tutto%20locale-brightgreen)
-[![CI](https://github.com/federicotaar/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/federicotaar/atlas/actions/workflows/ci.yml)
+[![CI](https://github.com/federicotaar/instinctt/actions/workflows/ci.yml/badge.svg)](https://github.com/federicotaar/instinctt/actions/workflows/ci.yml)
 
 </div>
 
@@ -37,7 +37,14 @@ Instinctt è un assistente personale che gira sul tuo computer. Memoria e dati r
 - **Memoria e abitudini**: memoria locale con ricerca, grafo, previsioni, controfattuali, macchina del tempo; abitudini apprese (spegnibili); brief mattutino, riepilogo, ore silenziose.
 - **Sicurezza**: modalità ask / auto-safe / yolo, registro delle azioni con rollback, backup automatici, filtro dei segreti.
 
-**In arrivo** (fattibile, gratis e locale, non ancora costruito; in quest'ordine): scrittura su Calendar con conferma, lettura di Drive, GitHub, Slack, controllo del browser (Playwright), file fuori dal workspace solo nelle cartelle che autorizzi. iMessage: in arrivo, solo su Mac (serve un Mac). L'invio di email è possibile ma volutamente non costruito: solo bozze. Il controllo del PC solo se lo chiedi, con conferme.
+**In arrivo** (fattibile, gratis e locale, non ancora costruito). Prima un'**infrastruttura comune dei connettori**: un'unica interfaccia standard (nome, permessi, token nel `.env` locale, azioni di lettura libere, azioni di scrittura sempre con conferma tramite l'Action Engine), così aggiungere un servizio costa poco. Poi i connettori, in quest'ordine di valore:
+
+1. **Google con un solo accesso OAuth**: scrittura su Calendar con conferma; lettura di Drive, Docs, Sheets, Slides; Tasks; Classroom; Contatti; YouTube (quota giornaliera gratuita); Forms. Gmail: lettura e bozze, **mai invio** salvo tua richiesta. Tutte queste API sono gratuite. Attenzione: Gmail e Drive completo sono permessi "ristretti" di Google; per uso personale l'app resta in modalità test con te come utente di prova (nessun costo, nessuna verifica), ma in quella modalità Google fa scadere il collegamento ogni 7 giorni. Pubblicarla richiederebbe verifica e un audit di sicurezza a pagamento: non lo facciamo.
+2. **GitHub** (token personale, lettura di issue e PR), **Home Assistant** (API REST/WebSocket locale con un token che crei tu: stati in lettura, servizi con conferma), **Slack**, **Notion**, **Linear**.
+3. **Discord**, **Spotify**, **Dropbox**, altri servizi con API gratuita.
+4. **Controllo del browser** (Playwright, in locale) e **file fuori dal workspace** solo nelle cartelle che autorizzi.
+
+Non fattibili per il tuo account personale: **Google Keep** (la sua API è solo per amministratori Workspace) e **Google Foto** (dal 2025 le app vedono solo ciò che hanno creato loro, non la tua libreria). Servizi a pagamento vengono segnalati e non usati. iMessage: in arrivo, solo su Mac (serve un Mac). Il controllo del PC solo se lo chiedi, con conferme. Nessun connettore accede a un tuo account senza il tuo via libera esplicito.
 
 **Non fattibile** gratis e in locale: SMS, un agente sempre acceso nel cloud (Instinctt lavora solo a PC acceso), chiamate vocali.
 
@@ -198,7 +205,7 @@ Il flusso è verificato in CI a ogni commit: build del pacchetto, avvio
 reale dell'app, registrazione locale, salvataggio e richiamo con citazione,
 persistenza dopo riavvio.
 
-La [release v0.1.0](https://github.com/federicotaar/atlas/releases/tag/v0.1.0)
+La [release v0.1.0](https://github.com/federicotaar/instinctt/releases/tag/v0.1.0)
 pubblicata è precedente a queste modifiche e richiede ancora il backend
 Docker (istruzioni in [`docs/DESKTOP.md`](docs/DESKTOP.md)); gli artefatti
 aggiornati arrivano con la prossima release.
