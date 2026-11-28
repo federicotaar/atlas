@@ -134,6 +134,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      # I test UI guidano la finestra via xdotool/OCR: in CI serve la finestra
+      # (il default Instinctt apre invece la dashboard nel browser).
+      INSTINCTT_WINDOW: "1"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
