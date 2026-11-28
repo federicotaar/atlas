@@ -1,8 +1,8 @@
 <div align="center">
 
-# ATLAS
+# Instinctt
 
-<img src="assets/atlas-logo.png" alt="ATLAS logo" width="180">
+<img src="assets/instinctt-banner.svg" alt="Instinctt" width="640">
 
 **Un sistema di intelligenza personale che ricorda, ragiona e prevede, con fonti verificabili, limiti dichiarati e zero costi.**
 
@@ -14,19 +14,19 @@
 
 ---
 
-ATLAS conserva le informazioni autorizzate in una memoria dove **ogni dato ha
+Instinctt conserva le informazioni autorizzate in una memoria dove **ogni dato ha
 una fonte**, distingue ciò che è dichiarato da ciò che è dedotto, recupera
 per significato e risponde **citando le memorie usate**, oppure dice
 «Non lo so». Gli eventi sono **append-only**: le correzioni sono nuove
 memorie che sostituiscono le precedenti, niente viene riscritto.
 
-Su questa base ATLAS costruisce un grafo di entità e relazioni (con conferma
+Su questa base Instinctt costruisce un grafo di entità e relazioni (con conferma
 esplicita), una pipeline di agenti con limiti applicati e un motore di
 previsioni che stima con intervalli e registra l'esito reale alla data di
 verifica. Tutto gira in locale: nessuna chiamata a pagamento, nessun dato che
 esce dalla macchina senza permesso.
 
-## Agente ATLAS (stage 1-14)
+## Agente Instinctt (stage 1-14)
 
 L'agente personale con provider LLM intercambiabili: un'astrazione unica
 `LLMProvider`, configurazione in `config/providers.yaml`, chiavi API solo in
@@ -85,7 +85,7 @@ parte); segreti e allowlist SOLO in `.env`.
 ### App desktop
 
 L'app desktop (sezione sotto) avvia anche l'agente: stesso server locale,
-pagina raggiungibile dal link "Agente ATLAS" nella dashboard (montata a
+pagina raggiungibile dal link "Agente Instinctt" nella dashboard (montata a
 `/agent`). Provider e chiavi si configurano dalla pagina stessa (ingranaggio
 in alto): la chiave viene salvata in `.env` nella data dir (permessi 0600)
 e non viene mai mostrata. Una sola istanza dell'agente per workspace tra
@@ -148,7 +148,7 @@ docker exec atlas-ollama-1 ollama pull llama3.2
 # poi in .env: ATLAS_EMBED_PROVIDER=ollama, ATLAS_LLM_PROVIDER=ollama
 ```
 
-Senza Ollama ATLAS funziona comunque: gli embeddings lessicali integrati e il
+Senza Ollama Instinctt funziona comunque: gli embeddings lessicali integrati e il
 generatore estrattivo sono gratuiti e offline, con qualità inferiore ma
 comportamento identico (citazioni incluse).
 
@@ -165,8 +165,8 @@ più recente (glibc >= 2.39; il .deb dichiara già le dipendenze
 supportato: le librerie incluse richiedono glibc 2.39.
 
 ```bash
-chmod +x ATLAS_*.AppImage
-./ATLAS_*.AppImage   # al primo avvio: "Crea profilo locale"
+chmod +x Instinctt_*.AppImage
+./Instinctt_*.AppImage   # al primo avvio: "Crea profilo locale"
 ```
 
 Il flusso è verificato in CI a ogni commit: build del pacchetto, avvio
