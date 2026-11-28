@@ -37,7 +37,7 @@ ocr_has() {
   tesseract /tmp/ocr-work.png stdout 2>/dev/null | grep -qi "$2"
 }
 echo 'modes desktop OK'
-xdotool search --name 'ATLAS' | head -1 | xargs -r xdotool windowactivate --sync || true
+xdotool search --name 'Instinctt' | head -1 | xargs -r xdotool windowactivate --sync || true
 sleep 2
 import -window root /tmp/e2e-1-auth.png
 # Il profilo webview e' condiviso fra le istanze dell'app sul runner: la
@@ -117,7 +117,7 @@ done
 [ "$ok" = 1 ] || { echo 'E2E UI: backend NON risalito su 8000 dopo il riavvio' >&2; exit 1; }
 for i in $(seq 1 30); do
   sleep 1
-  xdotool search --name 'ATLAS' >/dev/null 2>&1 && break
+  xdotool search --name 'Instinctt' >/dev/null 2>&1 && break
 done
 sleep 5
 # La finestra post-riavvio va riattivata esplicitamente: su Xvfb nudo
@@ -127,7 +127,7 @@ sleep 5
 shot() {
   local out="$1"
   for i in 1 2 3 4 5; do
-    xdotool search --name 'ATLAS' | head -1 | xargs -r xdotool windowactivate --sync 2>/dev/null || true
+    xdotool search --name 'Instinctt' | head -1 | xargs -r xdotool windowactivate --sync 2>/dev/null || true
     sleep 2
     import -window root "$out"
     if [ "$(stat -c%s "$out" 2>/dev/null || echo 0)" -gt 10000 ]; then
@@ -184,7 +184,7 @@ echo 'E2E UI: registrazione + salvataggio + riavvio + relogin UI + persistenza O
 # il browser di sistema, la cattura deve vedere quello.
 click_word /tmp/e2e-10-richiamo-relogin.png 'Dashboard' || { echo 'E2E UI: voce Dashboard NON trovata via OCR'; exit 1; }
 sleep 3
-# La posizione della sezione "Agente ATLAS" dipende da quante card la
+# La posizione della sezione "Agente Instinctt" dipende da quante card la
 # dashboard renderizza (pairing, migrazione, ...): NESSUNA posizione di
 # scroll fissa e' affidabile (run 42547608328: 12 scatti fissi in giu'
 # lasciavano il link "Apri" sopra il bordo visibile pur essendo
@@ -204,7 +204,7 @@ done
 click_word /tmp/e2e-11-dashboard.png 'Apri' || { echo 'E2E UI: link Apri agente NON cliccabile nel frame catturato'; exit 1; }
 sleep 6
 import -window root /tmp/e2e-12-agente.png
-ocr_has /tmp/e2e-12-agente.png 'invia' || ocr_has /tmp/e2e-12-agente.png 'Scrivi ad ATLAS' || { echo 'E2E UI: click su Apri agente NON ha aperto la superficie agente (composer assente nel frame)'; exit 1; }
+ocr_has /tmp/e2e-12-agente.png 'invia' || ocr_has /tmp/e2e-12-agente.png 'Scrivi ad Instinctt' || { echo 'E2E UI: click su Apri agente NON ha aperto la superficie agente (composer assente nel frame)'; exit 1; }
 echo 'click-through dashboard -> agente OK'
 # Selezione modello locale IN APP (mai terminale/YAML): pannello provider,
 # ollama_local, tag custom smollm2:135m (scaricato nello step CI dedicato).
