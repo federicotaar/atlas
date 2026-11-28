@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 from .base import Connector
+from .discord import Discord
+from .dropbox import Dropbox
 from .github import GitHub
+from .google import Google
 from .homeassistant import HomeAssistant
 from .linear import Linear
 from .notion import Notion
 from .slack import Slack
+from .spotify import Spotify
 
 CONNECTORS: dict[str, Connector] = {
-    c.name: c for c in (GitHub(), HomeAssistant(), Slack(), Notion(), Linear())}
+    c.name: c for c in (GitHub(), Google(), HomeAssistant(), Slack(), Notion(), Linear(),
+                 Discord(), Spotify(), Dropbox())}
 
 
 def get_connector(name: str) -> Connector | None:
