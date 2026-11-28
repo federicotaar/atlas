@@ -141,7 +141,8 @@ def decide(mode: Mode, tool_name: str, args: dict[str, Any],
             return Decision.RUN, "yolo: schermata su tua richiesta"
         return Decision.ASK, "catturo una schermata del tuo PC: confermi?"
 
-    if tool_name in ("write_file", "read_file"):
+    if tool_name in ("write_file", "read_file", "read_document", "ocr_image", "describe_image",
+                     "speech_to_text"):
         path = str(args.get("path", ""))
         if _is_protected(workspace, path):
             return Decision.DENY, "file dello strato di sicurezza: read-only per l'agente"
@@ -155,6 +156,21 @@ def decide(mode: Mode, tool_name: str, args: dict[str, Any],
             if not inside:
                 return Decision.ASK, "fuori dal workspace: serve la tua approvazione"
 
+    # --- collegare/scollegare servizi: elencare e vedere lo stato e' libero; creare un link
+    # segreti o scollegare chiede conferma (in yolo no).
+    if tool_name == "connect_service":
+        if str(args.get("action", "list")).lower() in ("list", "status"):
+            return Decision.RUN, "stato dei servizi: sola lettura"
+        if mode is Mode.YOLO:
+            return Decision.RUN, "yolo: collegamento servizio su tua richiesta"
+        return Decision.ASK, "creo un link sicuro monouso per il servizio (o lo scollego): confermi?"
+
+    # --- appunti: possono contenere password o dati privati.
+    if tool_name == "clipboard_read":
+        return (Decision.RUN, "yolo: appunti su tua richiesta") if mode is Mode.YOLO else \
+            (Decision.ASK, "leggo gli appunti del tuo PC: confermi?")
+
+    # --- immagine/voce che mandano testo fuori dal PC solo se Fred ha acceso il cloud.
     if tool_name == "connector_write":
         # Scrittura su un servizio esterno: conferma SEMPRE, anche in yolo.
         return Decision.ASK, "scrittura su un servizio esterno: serve la tua conferma"
