@@ -133,6 +133,17 @@ class MediaProcessor:
         return str(body.get("text") or "").strip()
 
     def _describe(self, att: Attachment) -> str:
+        # Prima il modello vision LOCALE (l'immagine non esce dal PC); il cloud
+        # per le immagini resta quello gia' scelto da Fred (chiave Gemini).
+        try:
+            import os
+
+            from ..agent.vision import describe_image
+            return describe_image(
+                att.data, "Descrivi in una frase che cosa mostra questa immagine, in italiano.",
+                env={**os.environ, "ATLAS_VISION_CLOUD": "0"}).text
+        except Exception:  # noqa: BLE001 - Ollama spento o nessun modello: si prosegue
+            pass
         if not self._gemini_key:
             return ""
         payload = {"contents": [{"parts": [
