@@ -686,7 +686,7 @@ def build_webui_stack(registry: ProviderRegistry, *, active: str,
 
     seal_guard = SealGuard(workspace)
     ctx = ToolContext(workspace=workspace, secrets=secrets, channel=SENDER,
-                      sender=SENDER)
+                      sender=SENDER, memory=store)
     heartbeat_ticks = max(1, int(pcfg.heartbeat_minutes * 60 / 60))
 
     def on_tick(tick: int) -> None:
