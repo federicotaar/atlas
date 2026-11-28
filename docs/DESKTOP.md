@@ -76,3 +76,7 @@ persistenza delle memorie (via UI e via `/me/export`).
 Resta supportata per sviluppo: `docker compose up --build` avvia API +
 PostgreSQL con pgvector su 127.0.0.1:8000 (stesso identico codice; il
 backend sceglie il database da `ATLAS_DATABASE_URL`).
+
+## Avvio senza finestra (v3.0.5)
+
+Di default l'app non apre una finestra: avvia il sidecar, aspetta `/health` e apre la dashboard nel browser predefinito (`xdg-open`, `open`, `start`). Il sidecar PyInstaller include `frontend/dist` e lo serve su `/` dopo tutte le rotte API, solo su 127.0.0.1. Se un'istanza compatibile e' gia' attiva, il nuovo avvio riapre il browser ed esce. Il launcher resta in background finche' non si chiama `POST /desktop/quit` con l'header `X-Instinctt-Quit: 1` (l'header custom impedisce che un sito esterno lo invii). `INSTINCTT_WINDOW=1` ripristina la finestra Tauri.
