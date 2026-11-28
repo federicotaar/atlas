@@ -141,7 +141,7 @@ export default function TelegramCard() {
           {st.paired && (
             <p className="muted">
               {st.agent
-                ? "Risponde l'agente ATLAS. Puo' scriverti anche chi approvi in Richieste di pairing; gli altri non ricevono mai risposta."
+                ? "Risponde l'agente Instinctt. Puo' scriverti anche chi approvi in Richieste di pairing; gli altri non ricevono mai risposta."
                 : "Modalita' classica: le risposte su Telegram non usano il nuovo agente."}
             </p>
           )}
