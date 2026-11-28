@@ -2,6 +2,7 @@
 standalone): in modalita' SQLite vengono caricati PRAGMA, sqlite-vec e lo
 schema completo (create_all + tabelle vettoriali/FTS) alla prima connessione,
 senza Alembic."""
+import threading
 from functools import lru_cache
 
 from sqlalchemy import create_engine, event
@@ -20,12 +21,23 @@ FTS_DDL = (
 )
 
 
+# lru_cache non serializza: due thread alla prima partenza (WhatsApp + server)
+# eseguivano create_all insieme ("table users already exists", visto nel test di
+# installazione del .deb). Il lock rende la creazione dello schema sequenziale.
+_ENGINE_LOCK = threading.RLock()
+
+
 def _is_sqlite(url: str) -> bool:
     return url.startswith("sqlite")
 
 
-@lru_cache
 def get_engine():
+    with _ENGINE_LOCK:
+        return _get_engine()
+
+
+@lru_cache
+def _get_engine():
     url = get_settings().database_url
     if _is_sqlite(url):
         engine = create_engine(url, connect_args={"check_same_thread": False})
@@ -50,6 +62,9 @@ def get_engine():
             conn.execute(sql_text(FTS_DDL))
         return engine
     return create_engine(url, pool_pre_ping=True)
+
+
+get_engine.cache_clear = _get_engine.cache_clear  # compat con i test esistenti
 
 
 def get_db():
