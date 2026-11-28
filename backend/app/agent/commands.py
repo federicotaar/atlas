@@ -7,6 +7,7 @@ ferma il task della conversazione. /help ha un testo per superficie.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable
 
 from ..providers.base import ProviderError
@@ -196,13 +197,31 @@ def _handle_vision(line: str, cc: CommandContext) -> bool:
                    "(ogni cattura ti viene mostrata). Mai catture in background. L'immagine resta "
                    "sul PC, a meno che tu abbia acceso il cloud per le immagini (ATLAS_VISION_CLOUD=1). "
                    "Spegni con /vision screen off.")
+    elif arg == "camera on":
+        if cc.channel not in c.LOCAL_SOURCES:
+            cc.out("La webcam si accende solo dalla CLI o dalla web UI locale.")
+        else:
+            c.CONTROLS.camera = True
+            cc.out("WEBCAM ACCESA: posso scattare UN fotogramma solo quando me lo chiedi, e ogni "
+                   "scatto ti chiede conferma (anche in yolo). Mai in background, mai video. "
+                   "Il fotogramma ti viene mostrato, e' descritto da un modello locale (resta sul PC "
+                   "salvo ATLAS_VISION_CLOUD=1) e non viene salvato se non lo chiedi tu. "
+                   "Spegni con /vision camera off.")
+    elif arg == "camera off":
+        c.CONTROLS.camera = False
+        try:
+            Path("data/vision/webcam-ultimo.jpg").unlink(missing_ok=True)
+        except OSError:
+            pass
+        cc.out("Webcam spenta.")
     elif arg == "screen off":
         c.CONTROLS.screen = False
         cc.out("Visione dello schermo spenta.")
     else:
         cc.out(f"Visione schermo: {'accesa' if c.CONTROLS.screen else 'spenta'}. "
                "Immagini che mi mandi: descritte in locale (Ollama, ATLAS_VISION_MODEL). "
-               "Uso: /vision screen on | off")
+               f"Webcam: {'accesa' if c.CONTROLS.camera else 'spenta'}. "
+               "Uso: /vision screen on | off, /vision camera on | off")
     return True
 
 
