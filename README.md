@@ -26,6 +26,23 @@ previsioni che stima con intervalli e registra l'esito reale alla data di
 verifica. Tutto gira in locale: nessuna chiamata a pagamento, nessun dato che
 esce dalla macchina senza permesso.
 
+## Che cos'è Instinctt
+
+Instinctt è un assistente personale che gira sul tuo computer. Memoria e dati restano in locale e funziona con modelli gratuiti (Ollama), con provider cloud opzionali come ripiego. Ricorda quello che gli dici, cerca nelle sue memorie, impara le tue abitudini (si spegne con `/habits off`) e ti manda promemoria, brief mattutino e riepilogo, con ore silenziose. Prima di scrivere o eseguire qualcosa chiede conferma.
+
+**Già c'è** (provato solo con test simulati, non su un PC reale):
+
+- **Strumenti**: leggere, scrivere ed elencare file nel suo workspace; comandi di sola lettura (shell ristretta); cercare sul web e leggere pagine pubbliche; eseguire Python in sandbox (solo Linux); pianificare promemoria e job; salvare procedure come skill; proporre nuovi strumenti (attivi solo dopo la tua approvazione); regolare quanti messaggi proattivi ricevere.
+- **Collegamenti**: Gmail (lettura e bozze con conferma, mai invio automatico), Google Calendar (lettura), Telegram, WhatsApp, interfaccia web locale, CLI.
+- **Memoria e abitudini**: memoria locale con ricerca, grafo, previsioni, controfattuali, macchina del tempo; abitudini apprese (spegnibili); brief mattutino, riepilogo, ore silenziose.
+- **Sicurezza**: modalità ask / auto-safe / yolo, registro delle azioni con rollback, backup automatici, filtro dei segreti.
+
+**In arrivo** (fattibile, gratis e locale, non ancora costruito; in quest'ordine): scrittura su Calendar con conferma, lettura di Drive, GitHub, Slack, controllo del browser (Playwright), file fuori dal workspace solo nelle cartelle che autorizzi. iMessage: in arrivo, solo su Mac (serve un Mac). L'invio di email è possibile ma volutamente non costruito: solo bozze. Il controllo del PC solo se lo chiedi, con conferme.
+
+**Non fattibile** gratis e in locale: SMS, un agente sempre acceso nel cloud (Instinctt lavora solo a PC acceso), chiamate vocali.
+
+**Da dire chiaro**: Google, Telegram e WhatsApp non sono stati provati con account veri (la beta con persone reali resta aperta). Gli installer non sono stati provati su un PC reale. Il lancio senza finestra (browser) non è stato eseguito su una macchina vera.
+
 ## Agente Instinctt (stage 1-14)
 
 L'agente personale con provider LLM intercambiabili: un'astrazione unica
@@ -168,6 +185,14 @@ supportato: le librerie incluse richiedono glibc 2.39.
 chmod +x Instinctt_*.AppImage
 ./Instinctt_*.AppImage   # al primo avvio: "Crea profilo locale"
 ```
+
+**Avvio senza finestra**: avviare Instinctt non apre una finestra
+dell'app. Parte il server locale e la dashboard si apre nel browser
+predefinito su `localhost`. Se è già in esecuzione, un secondo avvio riapre
+solo il browser. Con `INSTINCTT_WINDOW=1` torna la finestra dell'app
+(usata dai test CI). Non c'è ancora un'icona nel tray o un pulsante di
+uscita: esiste solo l'endpoint `POST /desktop/quit`. *Il lancio nel browser
+non è stato provato su un PC reale.*
 
 Il flusso è verificato in CI a ogni commit: build del pacchetto, avvio
 reale dell'app, registrazione locale, salvataggio e richiamo con citazione,
