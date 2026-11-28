@@ -43,6 +43,7 @@ class Controls:
     admin: bool = False
     yolo_admin: bool = False
     screen: bool = False
+    camera: bool = False
     sandbox: bool = False
     sandbox_network: bool = True
     viewer: bool = False
