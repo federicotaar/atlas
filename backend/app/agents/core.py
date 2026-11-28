@@ -34,7 +34,7 @@ _TASK_LINE = re.compile(r"^\s*(?:\d+\s*[.)]|[-*])\s+(.+?)\s*$")
 MAX_PLAN_TASKS = 5
 
 _PLAN_PROMPT = (
-    "Sei il Planner di ATLAS. Scomponi l'obiettivo in al massimo {max_tasks} "
+    "Sei il Planner di Instinctt. Scomponi l'obiettivo in al massimo {max_tasks} "
     "attivita' concrete e verificabili, in italiano, una per riga, numerate "
     "(1. ..., 2. ...). Appoggiati SOLO sui fatti elencati: non inventare fatti "
     "sull'utente. Niente titoli, niente commenti: solo le righe numerate.\n\n"
