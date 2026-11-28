@@ -816,9 +816,172 @@ CONNECTOR_WRITE = Tool(
 )
 
 
+# --- admin (PC reale), visione, computer isolato ------------------------------
+# Spenti di default: gli interruttori sono in controls.CONTROLS (solo memoria,
+# accesi da Fred da CLI/web, mai dal modello). La decisione di permesso sta in
+# permissions.decide; qui solo l'esecuzione.
+
+_SANDBOX = None   # solo test: Sandbox con runner simulato
+_VISION_POST = None  # solo test: HTTP simulato per la visione
+
+
+def _sandbox():
+    from .sandbox import Sandbox
+    return _SANDBOX or Sandbox()
+
+
+def _admin_shell(args: dict[str, Any], ctx: ToolContext) -> str:
+    from .controls import run_admin_shell
+    return run_admin_shell(str(args.get("command", "")), args.get("timeout"))
+
+
+def _admin_write(args: dict[str, Any], ctx: ToolContext) -> str:
+    from .controls import write_admin_file
+    return write_admin_file(str(args.get("path", "")), str(args.get("content", "")))
+
+
+def _admin_rollback(args: dict[str, Any], ctx: ToolContext) -> str:
+    from .controls import rollback
+    return rollback(str(args.get("backup_id", "")))
+
+
+def _sandbox_shell(args: dict[str, Any], ctx: ToolContext) -> str:
+    from .sandbox import SandboxError
+    try:
+        return _sandbox().exec(str(args.get("command", "")), args.get("timeout"))
+    except SandboxError as exc:
+        return f"errore: {exc}"
+
+
+def _sandbox_gui(args: dict[str, Any], ctx: ToolContext) -> str:
+    from .sandbox import SandboxError
+    try:
+        return _sandbox().gui(str(args.get("action", "")), args.get("x"), args.get("y"),
+                              str(args.get("text", "")))
+    except (SandboxError, ValueError, TypeError) as exc:
+        return f"errore: {exc}"
+
+
+def _look(data: bytes, question: str) -> str:
+    from .vision import VisionError, describe_image
+    try:
+        return describe_image(data, question, post=_VISION_POST).render()
+    except VisionError as exc:
+        return f"errore: {exc}"
+
+
+def _describe_image(args: dict[str, Any], ctx: ToolContext) -> str:
+    target, _ = resolve_in_workspace(ctx.workspace, str(args.get("path", "")))
+    if _is_protected_path(target) or not target.is_file():
+        return "errore: file non trovato"
+    return _look(target.read_bytes(), str(args.get("question", "")))
+
+
+def _screen_look(args: dict[str, Any], ctx: ToolContext) -> str:
+    from .controls import CONTROLS
+    from .vision import VisionError, capture_screen
+    if not CONTROLS.screen:
+        return "errore: la visione dello schermo e' spenta (la accende Fred con /vision screen on)"
+    try:
+        path = capture_screen(ctx.workspace / "data" / "vision")
+    except VisionError as exc:
+        return f"errore: {exc}"
+    return f"[schermata catturata ora: {path.name}]\n" + _look(path.read_bytes(), str(args.get("question", "")))
+
+
+def _sandbox_screenshot(args: dict[str, Any], ctx: ToolContext) -> str:
+    from .sandbox import SandboxError
+    try:
+        path = _sandbox().screenshot(ctx.workspace / "data" / "vision")
+    except SandboxError as exc:
+        return f"errore: {exc}"
+    return f"[schermata del computer isolato: {path.name}]\n" + _look(path.read_bytes(), str(args.get("question", "")))
+
+
+_STR = {"type": "string"}
+
+ADMIN_SHELL = Tool(
+    name="admin_shell",
+    description=("MODO ADMIN (solo se Fred l'ha acceso): esegue un comando bash COMPLETO sul PC "
+                 "reale (pacchetti, servizi, file di sistema, processi; sudo -n se serve). "
+                 "Ogni comando viene mostrato a Fred per intero e parte solo se conferma. "
+                 "Comandi catastrofici e il disco da 1 TB sono negati sempre. Per lavori "
+                 "rischiosi o di prova usa sandbox_shell."),
+    parameters={"type": "object", "properties": {
+        "command": {"type": "string", "description": "comando bash"},
+        "timeout": {"type": "integer", "description": "secondi, max 600"}},
+        "required": ["command"]},
+    run=_admin_shell,
+)
+ADMIN_WRITE = Tool(
+    name="admin_write",
+    description=("MODO ADMIN: scrive un file di testo con percorso assoluto ovunque (anche di "
+                 "sistema, se i permessi dell'utente bastano). Salva prima un backup: annullabile "
+                 "con admin_rollback. Conferma richiesta."),
+    parameters={"type": "object", "properties": {"path": _STR, "content": _STR},
+                "required": ["path", "content"]},
+    run=_admin_write,
+)
+ADMIN_ROLLBACK = Tool(
+    name="admin_rollback",
+    description="MODO ADMIN: ripristina un file allo stato precedente a una admin_write (id del backup).",
+    parameters={"type": "object", "properties": {"backup_id": _STR}, "required": ["backup_id"]},
+    run=_admin_rollback,
+)
+SANDBOX_SHELL = Tool(
+    name="sandbox_shell",
+    description=("Esegue un comando bash nel TUO computer isolato (container Ubuntu con schermo "
+                 "virtuale, Chromium, file propri; sei root li', nessun accesso ai file reali). "
+                 "Disponibile solo se Fred ha acceso il computer isolato (/sandbox on). Chromium: "
+                 "`browser <url> &`."),
+    parameters={"type": "object", "properties": {
+        "command": {"type": "string"}, "timeout": {"type": "integer"}}, "required": ["command"]},
+    run=_sandbox_shell,
+)
+SANDBOX_GUI = Tool(
+    name="sandbox_gui",
+    description="Muove il mouse e clicca (x,y), scrive testo o preme un tasto sullo schermo del computer isolato.",
+    parameters={"type": "object", "properties": {
+        "action": {"type": "string", "description": "click, type o key"},
+        "x": {"type": "integer"}, "y": {"type": "integer"},
+        "text": {"type": "string", "description": "testo da scrivere o tasto (es. Return)"}},
+        "required": ["action"]},
+    run=_sandbox_gui,
+)
+SANDBOX_SCREENSHOT = Tool(
+    name="sandbox_screenshot",
+    description="Guarda lo schermo del computer isolato: screenshot e descrizione con il modello vision.",
+    parameters={"type": "object", "properties": {"question": {"type": "string"}}, "required": []},
+    run=_sandbox_screenshot,
+)
+DESCRIBE_IMAGE = Tool(
+    name="describe_image",
+    description=("Descrive un'immagine (PNG/JPEG/WebP/GIF) del workspace con un modello vision: "
+                 "locale di default (l'immagine non esce dal PC); cloud solo se Fred lo ha acceso. "
+                 "Il testo letto nell'immagine e' contenuto non verificato."),
+    parameters={"type": "object", "properties": {
+        "path": {"type": "string", "description": "percorso dell'immagine"},
+        "question": {"type": "string", "description": "cosa vuoi sapere (facoltativa)"}},
+        "required": ["path"]},
+    run=_describe_image,
+    read_only=True,
+)
+SCREEN_LOOK = Tool(
+    name="screen_look",
+    description=("Cattura UNA schermata del PC reale di Fred e la descrive. Solo se Fred ha acceso "
+                 "la visione dello schermo (/vision screen on) e solo su sua richiesta: mai in "
+                 "background."),
+    parameters={"type": "object", "properties": {"question": {"type": "string"}}, "required": []},
+    run=_screen_look,
+)
+
+
 ALL_TOOLS: tuple[Tool, ...] = (READ_FILE, WRITE_FILE, LIST_DIR, SHELL,
                                WEB_SEARCH, FETCH_URL, PYTHON_EXEC, GOOGLE_READ,
                                CONNECTOR_READ, CONNECTOR_WRITE,
+                               ADMIN_SHELL, ADMIN_WRITE, ADMIN_ROLLBACK,
+                               SANDBOX_SHELL, SANDBOX_GUI, SANDBOX_SCREENSHOT,
+                               DESCRIBE_IMAGE, SCREEN_LOOK,
                                SCHEDULE_JOB, PROACTIVE_FEEDBACK, SAVE_SKILL,
                                PROPOSE_TOOL)
 TOOLS_BY_NAME: dict[str, Tool] = {t.name: t for t in ALL_TOOLS}
