@@ -13,6 +13,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from .controls import CONTROLS, admin_denied
 from .execsafe import validate as validate_command
 from .safety import is_blocked, resolve_in_workspace
 from .tools import TOOLS_BY_NAME, _is_protected_path
@@ -105,6 +106,40 @@ def decide(mode: Mode, tool_name: str, args: dict[str, Any],
             return Decision.ASK, ("comando con percorsi fuori dal workspace "
                                   f"({', '.join(check.outside_paths)}): "
                                   "approvi questo comando specifico?")
+
+    # --- modo admin sul PC reale: SEMPRE conferma (anche con mode=yolo), tranne
+    # yolo-admin scelto da Fred; lista nera e dischi protetti negati sempre.
+    if tool_name in ("admin_shell", "admin_write", "admin_rollback"):
+        if not CONTROLS.admin:
+            return Decision.DENY, ("modo admin spento: lo accende solo Fred con /admin on "
+                                   "(CLI o web UI locale)")
+        if tool_name == "admin_shell":
+            why = admin_denied(str(args.get("command", "")), CONTROLS.protected,
+                               strict=CONTROLS.yolo_admin)
+        elif tool_name == "admin_write":
+            why = admin_denied("touch " + str(args.get("path", "")), CONTROLS.protected)
+        else:
+            why = None
+        if why:
+            return Decision.DENY, why
+        if CONTROLS.yolo_admin:
+            return Decision.RUN, "yolo-admin (scelto da te per questa sessione)"
+        return Decision.ASK, "MODO ADMIN sul tuo PC: confermi questa azione?"
+
+    # --- computer isolato: libero ma solo se acceso da Fred.
+    if tool_name in ("sandbox_shell", "sandbox_gui", "sandbox_screenshot"):
+        if not CONTROLS.sandbox:
+            return Decision.DENY, "computer isolato spento: lo accende Fred con /sandbox on"
+        return Decision.RUN, "computer isolato: confinato, nessun accesso ai tuoi file"
+
+    # --- schermo reale: solo con l'interruttore; in ask/auto-safe ogni cattura
+    # viene mostrata e confermata.
+    if tool_name == "screen_look":
+        if not CONTROLS.screen:
+            return Decision.DENY, "visione dello schermo spenta: la accende Fred con /vision screen on"
+        if mode is Mode.YOLO:
+            return Decision.RUN, "yolo: schermata su tua richiesta"
+        return Decision.ASK, "catturo una schermata del tuo PC: confermi?"
 
     if tool_name in ("write_file", "read_file"):
         path = str(args.get("path", ""))
