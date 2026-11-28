@@ -44,8 +44,8 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="brand">
-          <img src="/atlas-logo.png" alt="ATLAS" className="logo" />
-          <span className="wordmark">ATLAS</span>
+          <img src="/instinctt-logo.svg" alt="Instinctt" className="logo" />
+          <span className="wordmark">Instinctt</span>
         </div>
         <nav className="seg">
           <button
