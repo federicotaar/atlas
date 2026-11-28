@@ -120,6 +120,10 @@ def decide(mode: Mode, tool_name: str, args: dict[str, Any],
             if not inside:
                 return Decision.ASK, "fuori dal workspace: serve la tua approvazione"
 
+    if tool_name == "connector_write":
+        # Scrittura su un servizio esterno: conferma SEMPRE, anche in yolo.
+        return Decision.ASK, "scrittura su un servizio esterno: serve la tua conferma"
+
     if mode is Mode.YOLO:
         if tool_name == "shell" and _shell_path_escape(
                 str(args.get("command", "")), workspace):
