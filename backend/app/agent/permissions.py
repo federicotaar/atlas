@@ -141,12 +141,6 @@ def decide(mode: Mode, tool_name: str, args: dict[str, Any],
             return Decision.RUN, "yolo: schermata su tua richiesta"
         return Decision.ASK, "catturo una schermata del tuo PC: confermi?"
 
-    # --- webcam: sempre confermata, anche in yolo (e' la cosa piu' intima del PC).
-    if tool_name == "camera_look":
-        if not CONTROLS.camera:
-            return Decision.DENY, "webcam spenta: la accende Fred con /vision camera on"
-        return Decision.ASK, "scatto UN fotogramma dalla tua webcam: confermi?"
-
     if tool_name in ("write_file", "read_file"):
         path = str(args.get("path", ""))
         if _is_protected(workspace, path):
