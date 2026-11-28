@@ -652,7 +652,7 @@ def run_cli(registry: ProviderRegistry, *, active: str | None = None,
             note = (f"Il canale {name} e' caduto e non sono riuscito a "
                     f"riavviarlo ({exc}). "
                     + ("Se e' whatsapp, probabilmente devi riscansionare "
-                       "il QR: riavvia ATLAS e usa /whatsapp qr."
+                       "il QR: riavvia Instinctt e usa /whatsapp qr."
                        if name == "whatsapp" else "Riavvia ATLAS."))
             for other in others:
                 try:
@@ -803,7 +803,7 @@ def run_cli(registry: ProviderRegistry, *, active: str | None = None,
     # work() azzera i riferimenti a fine task; stop_task li legge cosi'.
 
 
-    out(f"ATLAS agente locale - provider attivo: {active} (modello {registry.current_model(active)})")
+    out(f"Instinctt agente locale - provider attivo: {active} (modello {registry.current_model(active)})")
     out(f"modo permessi: {state['mode'].value} - workspace: {workspace}")
     out("Scrivi /help per i comandi, /quit per uscire.")
     while True:
