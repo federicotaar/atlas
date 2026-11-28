@@ -2,6 +2,12 @@
 
 Modifiche rilevanti di ATLAS, dalle piu recenti.
 
+## 2026-11-28 - v3.0.5
+
+- Unione delle due linee di sviluppo: l'agente locale (v3.0.x: strumenti, Gmail in lettura, web, python_exec in sandbox, Telegram/WhatsApp) e il lavoro su `main` (Counterfactual Engine esplorativo, Planner LLM con fallback, validazione delle previsioni, filtro citazioni Ollama, `describe_conflict`, test di sicurezza e privacy, CI riparata).
+- Nessuna funzionalita' dell'agente rimossa nell'unione. Conflitti risolti a mano in README, `.env.example`, `dashboard.py`.
+- Non provato: gli installer non sono stati provati su una macchina reale; Google, Telegram e WhatsApp restano validati solo con fixture sintetiche.
+
 ## 2026-11-24
 
 - Backend: helper date condivisi `days_between`, `start_of_day`, `week_start` e `to_iso_z`.
