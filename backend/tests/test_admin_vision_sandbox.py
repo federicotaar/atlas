@@ -466,3 +466,54 @@ def test_sandbox_files_exist_and_viewer_default_off():
     assert "start-viewer" not in (root / "entrypoint.sh").read_text()      # viewer mai all'avvio
     assert "-viewonly" in (root / "start-viewer").read_text()
     assert "-localhost" in (root / "start-viewer").read_text()
+
+
+# --- visione sul browser e sul desktop del computer isolato ------------------------------
+
+def test_browser_page_look_screenshot_is_read_by_vision(monkeypatch):
+    from app.connectors import browser as bm
+    from app.connectors import get_connector
+    B = get_connector("browser")
+    monkeypatch.setattr(bm, "_url_ok", lambda u: None)
+    monkeypatch.setattr(bm, "_SHOT_RUNNER", lambda u: {"url": u, "titolo": "Home", "testo": "ciao", "png": PNG})
+    monkeypatch.setattr(agent_tools, "_VISION_POST",
+                        Post({"/api/chat": (200, {"message": {"content": "un grafico a barre blu"}})}))
+    monkeypatch.setenv("ATLAS_VISION_CLOUD", "0")
+    out = B.call("page_look", {"url": "https://example.com", "question": "cosa vedi?"},
+                 env={"ATLAS_BROWSER": "1"})
+    assert out["titolo"] == "Home" and "un grafico a barre blu" in out["visione"]
+    assert "in locale" in out["visione"]
+    out = B.call("page_text", {"url": "https://example.com", "look": "1"}, env={"ATLAS_BROWSER": "1"})
+    assert "visione" in out
+    monkeypatch.setattr(bm, "_RUNNER", lambda u: {"url": u, "titolo": "T", "testo": "x"})
+    assert "visione" not in B.call("page_text", {"url": "https://example.com"}, env={"ATLAS_BROWSER": "1"})
+    monkeypatch.setattr(bm, "_SHOT_RUNNER", lambda u: {"url": u, "titolo": "T", "testo": "x"})
+    assert "non disponibile" in B.call("page_look", {"url": "https://example.com"},
+                                       env={"ATLAS_BROWSER": "1"})["visione"]
+
+
+def test_browser_look_keeps_url_rules(monkeypatch):
+    from app.connectors import browser as bm
+    from app.connectors import get_connector
+    monkeypatch.setattr(bm, "_url_ok", lambda u: "rete locale" if "127.0.0.1" in u else None)
+    monkeypatch.setattr(bm, "_SHOT_RUNNER", lambda u: pytest.fail("non deve aprire"))
+    with pytest.raises(Exception, match="non consentito"):
+        get_connector("browser").call("page_look", {"url": "http://127.0.0.1/x"}, env={"ATLAS_BROWSER": "1"})
+
+
+def test_sandbox_gui_acts_then_looks_at_the_desktop(monkeypatch, tmp_path):
+    fd = FakeDocker()
+    s = make(tmp_path, runner=fd)
+    s.start()
+    monkeypatch.setattr(agent_tools, "_SANDBOX", s)
+    monkeypatch.setattr(agent_tools, "_VISION_POST",
+                        Post({"/api/chat": (200, {"message": {"content": "Chromium con la pagina di login"}})}))
+    monkeypatch.setenv("ATLAS_VISION_CLOUD", "0")
+    monkeypatch.setenv("ATLAS_SANDBOX_SETTLE", "0")
+    c.CONTROLS.sandbox = True
+    out = agent_tools.SANDBOX_GUI.run({"action": "click", "x": 100, "y": 200, "question": "e adesso?"}, ctx(tmp_path))
+    assert out.startswith("exit") and "Chromium con la pagina di login" in out and "computer isolato" in out
+    assert any(a[-1] == "click" or "mousemove" in a for a in fd.calls)
+    n = sum(1 for a in fd.calls if a and a[0] == "cp")
+    quiet = agent_tools.SANDBOX_GUI.run({"action": "key", "text": "Return", "look": False}, ctx(tmp_path))
+    assert "pagina di login" not in quiet and sum(1 for a in fd.calls if a and a[0] == "cp") == n
