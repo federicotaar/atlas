@@ -21,36 +21,13 @@ function Provenance({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-const ICONS: Record<string, string> = {
-  Progetti: "M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z",
-  Attività: "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 012 2v13a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z",
-  Previsioni: "M3 17l6-6 4 4 8-8M15 7h6v6",
-  Eventi: "M13 2L4 14h7l-1 8 9-12h-7l1-8z",
-  Agenti: "M12 8V4M8 4h8M5 8h14a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2v-7a2 2 0 012-2zM9 13v2M15 13v2",
-  Agente: "M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z",
-  Telegram: "M22 3L2 11l7 2.5L11 21l3.5-5 5 3.5L22 3z",
-  WhatsApp: "M21 12a8 8 0 01-11.6 7.1L3 21l1.9-6.4A8 8 0 1121 12z",
-  Automazioni: "M12 6v6l4 2M12 3a9 9 0 100 18 9 9 0 000-18z",
-  Memorie: "M12 3a6 6 0 00-3.5 10.9V17h7v-3.1A6 6 0 0012 3zM9.5 20h5",
-  Richieste: "M12 3l8 4v5c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V7l8-4z",
-};
 const WIDE = ["Eventi", "Memorie", "Agente", "Agenti", "Previsioni", "Automazioni", "Richieste di aut"];
-
-export function PanelIcon({ title }: { title: string }) {
-  const key = Object.keys(ICONS).find((k) => title.startsWith(k));
-  const d = ICONS[key ?? "Richieste"];
-  return (
-    <span className="panel-ico">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
-    </span>
-  );
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const wide = WIDE.some((k) => title.startsWith(k));
   return (
     <section className={wide ? "panel wide" : "panel"}>
-      <h3><PanelIcon title={title} />{title}</h3>
+      <h3>{title}</h3>
       {children}
     </section>
   );
