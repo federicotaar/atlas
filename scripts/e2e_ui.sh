@@ -190,13 +190,13 @@ done
 click_word /tmp/e2e-11-dashboard.png 'Apri' || { echo 'E2E UI: link Apri agente NON cliccabile nel frame catturato'; exit 1; }
 sleep 6
 import -window root /tmp/e2e-12-agente.png
-ocr_has /tmp/e2e-12-agente.png 'invia' || ocr_has /tmp/e2e-12-agente.png 'Scrivi ad Instinctt' || { echo 'E2E UI: click su Apri agente NON ha aperto la superficie agente (composer assente nel frame)'; exit 1; }
+ocr_has /tmp/e2e-12-agente.png 'avanzate' || ocr_has /tmp/e2e-12-agente.png 'Indietro' || { echo 'E2E UI: click su Apri impostazioni avanzate NON ha aperto la pagina agente'; exit 1; }
+! ocr_has /tmp/e2e-12-agente.png 'invia' || { echo 'E2E UI: la pagina agente mostra ancora il composer di chat'; exit 1; }
 echo 'click-through dashboard -> agente OK'
 # Selezione modello locale IN APP (mai terminale/YAML): pannello provider,
 # ollama_local, tag custom smollm2:135m (scaricato nello step CI dedicato).
 # Il click sulla riga provider precompila il campo modello e gli da' il
 # focus: da li' ctrl+a, nuovo tag, Tab+Return su "imposta modello".
-xdotool mousemove 1157 49 click 1
 sleep 2
 import -window root /tmp/e2e-13-config.png
 ocr_has /tmp/e2e-13-config.png 'modello' || { echo 'E2E UI: pannello senza selezione modello'; exit 1; }
@@ -210,69 +210,11 @@ sleep 3
 import -window root /tmp/e2e-13b-config.png
 ocr_has /tmp/e2e-13b-config.png 'impostato' || { echo 'E2E UI: conferma modello impostato NON visibile'; exit 1; }
 echo 'modello custom impostato dalla superficie OK'
-# Chiudi il pannello e invia un messaggio reale dal composer.
-xdotool mousemove 1157 49 click 1
-sleep 1
-xdotool mousemove 500 746 click 1
-sleep 1
-xdotool type --delay 30 'ciao'
-import -window root /tmp/e2e-13c-typed.png
-xdotool key Return
-# Roundtrip RIUSCITO (provider locale, nessun segreto in CI): la risposta
-# non e' un errore di chain. Fonte di verita' API, poi il frame: mai OCR
-# sulla bolla utente chiara (nota Briciola), mai asserzione su testo libero
-# del modello. Budget lungo: smollm2 su CPU condivisa + primo caricamento
-# + eventuale loop strumenti possono superare i 2 minuti.
-ok=0
-for i in $(seq 1 40); do
-  sleep 6
-  RAW=$(curl -s -w '\n%{http_code}' http://127.0.0.1:8000/agent/api/history 2>/dev/null || true)
-  CODE=$(echo "$RAW" | tail -1)
-  LAST=$(echo "$RAW" | head -n -1 | python3 -c 'import sys,json
-msgs = json.load(sys.stdin)["messages"]
-asst = [m for m in msgs if m.get("role") == "assistant"]
-print(asst[-1]["content"] if asst else "")' 2>/dev/null || true)
-  if [ -n "$LAST" ] && [ "${LAST#Errore}" = "$LAST" ]; then ok=1; break; fi
-done
-if [ "$ok" != 1 ]; then
-  echo "E2E UI: roundtrip NON riuscito dopo 240s"
-  echo "  history http_code=$CODE ultima risposta: ${LAST:0:200}"
-  echo "  raw history tail: $(echo "$RAW" | head -c 400)"
-  import -window root /tmp/e2e-13-fail.png
-  exit 1
-fi
-# La risposta e' nell'API, ma la PROVA visiva richiede la bolla renderizzata:
-# la UI aggiorna su poll, quindi si aspetta che lo stato torni "pronto" e che
-# una parola della risposta sia visibile nel frame (run 42542139388: il frame
-# catturato subito dopo l'assert API mostrava ancora "sta lavorando...").
-# La coda della risposta e' la parte visibile (il log scorre in basso):
-# si accetta una qualunque delle ultime parole "vere" (>=5 lettere).
-REPLY_WORDS=$(echo "$LAST" | grep -oE '[A-Za-z]{5,}' | tail -3 || true)
-rendered=0
-for i in $(seq 1 20); do
-  import -window root /tmp/e2e-13-agente-roundtrip.png
-  if ocr_has /tmp/e2e-13-agente-roundtrip.png 'sta lavorando'; then
-    sleep 3; continue
-  fi
-  if [ -z "$REPLY_WORDS" ]; then rendered=1; break; fi
-  for w in $REPLY_WORDS; do
-    if ocr_has /tmp/e2e-13-agente-roundtrip.png "$w"; then rendered=1; break; fi
-  done
-  [ "$rendered" = 1 ] && break
-  sleep 3
-done
-if [ "$rendered" != 1 ]; then
-  echo "E2E UI: bolla della risposta NON renderizzata nel frame (parole attese: '$REPLY_WORDS')"
-  exit 1
-fi
-REPLY_WORD=$(echo "$REPLY_WORDS" | tr '\n' ' ')
-! ocr_has /tmp/e2e-13-agente-roundtrip.png 'Errore' || { echo 'E2E UI: il frame mostra una risposta di errore'; exit 1; }
-echo "E2E UI: click-through Agente + roundtrip plain-chat riuscito (bolla renderizzata: '$REPLY_WORD'; ollama smollm2, no tools nativi) OK"
-
 # Ritorno alla dashboard: "Indietro" (history.back) chiude il ciclo di
 # navigazione nella stessa finestra. Etichetta SENZA il glifo "«":
 # tesseract la leggeva come "ietro." (glifo incollato) e l'OCR non
 # trovava mai la parola pur essendo il pulsante visibile (run 42539512470).
+import -window root /tmp/e2e-13-agente-roundtrip.png
 click_word /tmp/e2e-13-agente-roundtrip.png 'Indietro' || { echo 'E2E UI: pulsante Indietro NON trovato nella superficie agente'; exit 1; }
 sleep 5
 xdotool mousemove 640 400
