@@ -209,7 +209,9 @@ sleep 1
 xdotool key Tab Return
 sleep 3
 import -window root /tmp/e2e-13b-config.png
-ocr_has /tmp/e2e-13b-config.png 'impostato' || { echo 'E2E UI: conferma modello impostato NON visibile'; exit 1; }
+# Verita' = API (la riga di conferma e' testo piccolo grigio, l'OCR non la legge).
+CFG=$(curl -s http://127.0.0.1:8000/agent/api/config 2>/dev/null || true)
+echo "$CFG" | grep -q 'smollm2:135m' || ocr_has /tmp/e2e-13b-config.png 'impostato' || { echo 'E2E UI: modello smollm2:135m NON impostato dalla pagina'; echo "$CFG" | head -c 400; exit 1; }
 echo 'modello custom impostato dalla superficie OK'
 # Ritorno alla dashboard: "Indietro" (history.back) chiude il ciclo di
 # navigazione nella stessa finestra. Etichetta SENZA il glifo "«":
