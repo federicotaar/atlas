@@ -60,6 +60,7 @@ button:hover{background:#f7f5ee}
 #send:hover{background:#38342c}
 #stop{color:#a8281f}
 #cfg{background:#fff}
+#gear{margin-left:auto}
 </style></head><body>
 <header><button id="back" title="Torna alla dashboard" style="display:none">Indietro</button>
 Instinctt <span id="st">pronto</span>
