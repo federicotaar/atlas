@@ -41,46 +41,46 @@ PAGE = """<!doctype html>
 <title>Instinctt</title>
 <style>
 :root{color-scheme:light}
-body{margin:0;background:#f5efe0;color:#221e18;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
+body{margin:0;background:#fbf9f4;color:#221e18;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
 display:flex;flex-direction:column;height:100vh;-webkit-font-smoothing:antialiased}
-header{padding:12px 20px;background:rgba(245,239,224,.88);backdrop-filter:blur(12px);border-bottom:1px solid #e4d9c0;
+header{padding:12px 20px;background:rgba(251,249,244,.88);backdrop-filter:blur(12px);border-bottom:1px solid #ece6d8;
 font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:19px;font-weight:600;letter-spacing:.04em}
 header span{color:#7a705e;font-family:system-ui,sans-serif;font-weight:400;font-size:12px;letter-spacing:0;margin-left:8px}
 #log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;max-width:820px;width:100%;margin:0 auto;box-sizing:border-box}
 .msg{max-width:80%;padding:10px 16px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word}
 .me{align-self:flex-end;background:#221e18;color:#fff8ec;border-bottom-right-radius:6px}
-.atlas{align-self:flex-start;background:#fffcf5;border:1px solid #e4d9c0;border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(60,40,10,.06)}
+.atlas{align-self:flex-start;background:#fffefb;border:1px solid #ece6d8;border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(60,40,10,.06)}
 .sys{align-self:center;color:#7a705e;font-size:12px;font-style:italic}
 .muted{color:#7a705e;font-size:12.5px}
 #bar{display:flex;gap:8px;padding:12px 20px 18px;max-width:820px;width:100%;margin:0 auto;box-sizing:border-box}
-#in{flex:1;background:#fffcf5;border:1px solid #d5c7a6;border-radius:999px;color:#221e18;padding:11px 18px;font:inherit;box-shadow:0 8px 24px rgba(60,40,10,.08)}
+#in{flex:1;background:#fffefb;border:1px solid #ddd5c0;border-radius:999px;color:#221e18;padding:11px 18px;font:inherit;box-shadow:0 8px 24px rgba(60,40,10,.08)}
 #in:focus{outline:none;border-color:#b4532a;box-shadow:0 0 0 3px rgba(180,83,42,.16)}
-button{background:transparent;border:1px solid #d5c7a6;border-radius:999px;color:#221e18;
+button{background:transparent;border:1px solid #ddd5c0;border-radius:999px;color:#221e18;
 padding:7px 16px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer}
-button:hover{background:#ece3cd}
+button:hover{background:#f3efe5}
 #send{background:#221e18;color:#fff8ec;border-color:#221e18}
 #send:hover{background:#3a3228}
 #stop{color:#b3261e}
-#cfg{background:#fffcf5}
+#cfg{background:#fffefb}
 </style></head><body>
 <header><button id="back" title="Torna alla dashboard" style="display:none">Indietro</button>
 Instinctt <span id="st">pronto</span>
 <button id="gear" title="Provider e chiavi" style="float:right">&#9881;</button>
 </header>
-<div id="cfg" style="display:none;padding:12px 16px;border-bottom:1px solid #e4d9c0">
+<div id="cfg" style="display:none;padding:12px 16px;border-bottom:1px solid #ece6d8">
 <div id="cfglist"></div>
 <div style="display:flex;gap:8px;margin-top:8px">
 <input id="cfgkey" type="password" placeholder="chiave API (non viene mai mostrata)"
- style="flex:1;background:#faf4e5;border:1px solid #e4d9c0;border-radius:8px;color:#221e18;padding:8px;font:inherit">
+ style="flex:1;background:#f8f5ed;border:1px solid #ece6d8;border-radius:8px;color:#221e18;padding:8px;font:inherit">
 <button id="cfgsave">salva e usa</button>
 </div>
 <div style="display:flex;gap:8px;margin-top:8px">
 <input id="cfgmodel" placeholder="modello (es. llama3.2:3b)"
- style="flex:1;background:#faf4e5;border:1px solid #e4d9c0;border-radius:8px;color:#221e18;padding:8px;font:inherit">
+ style="flex:1;background:#f8f5ed;border:1px solid #ece6d8;border-radius:8px;color:#221e18;padding:8px;font:inherit">
 <button id="cfgmodelsave">imposta modello</button>
 </div>
 <div id="cfgmsg" class="muted" style="margin-top:6px"></div>
-<div id="ctl" style="margin-top:12px;border-top:1px solid #e4d9c0;padding-top:10px">
+<div id="ctl" style="margin-top:12px;border-top:1px solid #ece6d8;padding-top:10px">
 <b>Controlli (tutti spenti di default)</b>
 <label style="display:block;margin-top:6px"><input type="checkbox" id="ctl-admin"> Modo admin sul PC
 <span class="muted">- shell completa, pacchetti, file di sistema; ogni azione chiede conferma</span></label>
