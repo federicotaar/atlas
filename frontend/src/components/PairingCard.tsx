@@ -46,7 +46,7 @@ export default function PairingCard() {
   // Server mode o errore di rete: la card resta e lo dice, non svanisce.
   if (unavailable) {
     return (
-      <section className="panel">
+      <section className="panel wide">
         <h3>Richieste di pairing</h3>
         <p className="muted">
           In questa modalita' i contatti dei canali si approvano dalla CLI
@@ -57,7 +57,7 @@ export default function PairingCard() {
   }
 
   return (
-    <section className="panel">
+    <section className="panel wide">
       <h3>Richieste di pairing</h3>
       {error && <div className="err">{error}</div>}
       {items === null && <p className="muted">Caricamento…</p>}
