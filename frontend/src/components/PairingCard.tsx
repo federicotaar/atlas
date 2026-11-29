@@ -2,6 +2,7 @@
  *  Chi scrive ad Instinctt senza essere in allowlist non riceve MAI risposta:
  *  qui il proprietario vede la richiesta e decide. L'approvazione avviene
  *  solo da questa superficie locale autenticata, mai dalla chat. */
+import { PanelIcon } from "./Dashboard";
 import { useEffect, useRef, useState } from "react";
 import { api, type PairingRequest } from "../api";
 
@@ -47,7 +48,7 @@ export default function PairingCard() {
   if (unavailable) {
     return (
       <section className="panel">
-        <h3>Richieste di pairing</h3>
+        <h3><PanelIcon title="Richieste di pairing" />Richieste di pairing</h3>
         <p className="muted">
           In questa modalita' i contatti dei canali si approvano dalla CLI
           dell'agente (comando /pairing).
@@ -58,7 +59,7 @@ export default function PairingCard() {
 
   return (
     <section className="panel">
-      <h3>Richieste di pairing</h3>
+      <h3><PanelIcon title="Richieste di pairing" />Richieste di pairing</h3>
       {error && <div className="err">{error}</div>}
       {items === null && <p className="muted">Caricamento…</p>}
       {items !== null && items.length === 0 && (
