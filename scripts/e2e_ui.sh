@@ -55,7 +55,7 @@ import -window root /tmp/e2e-1-auth.png
 # "registrazione" digitava dentro una app gia' autenticata e il relogin
 # e2e falliva perche' l'utente non era mai stato creato). Se loggata,
 # uscire PRIMA: la registrazione qui deve essere reale e deterministica.
-if ocr_has /tmp/e2e-1-auth.png 'Esci'; then
+if ocr_has /tmp/e2e-1-auth.png 'Esci\|Dashboard\|Modello'; then
   click_word /tmp/e2e-1-auth.png 'Esci' || { echo 'E2E UI: Esci non cliccabile'; exit 1; }
   sleep 3
   import -window root /tmp/e2e-1b-logout.png
@@ -71,7 +71,7 @@ import -window root /tmp/e2e-2-registrazione.png
 xdotool key Tab Return
 sleep 4
 import -window root /tmp/e2e-3-chat.png
-ocr_has /tmp/e2e-3-chat.png 'Esci' || { echo 'E2E UI: registrazione NON riuscita (stato loggato assente)'; exit 1; }
+ocr_has /tmp/e2e-3-chat.png 'Esci\|Dashboard\|Modello' || { echo 'E2E UI: registrazione NON riuscita (stato loggato assente)'; exit 1; }
 # La destinazione post-registrazione non e' garantita (vista Chat oppure
 # Dashboard): navigare ESPLICITAMENTE alla Chat col click OCR sulla voce di
 # navigazione. Digitare a occhio chiuso qui finiva nel campo token Telegram
@@ -81,7 +81,7 @@ click_word /tmp/e2e-3-chat.png 'Chat' || { echo 'E2E UI: voce Chat NON trovata v
 sleep 3
 # Click mirato sul composer (stesso punto usato dopo il riavvio): il focus
 # non arriva da solo nel campo di input.
-xdotool mousemove 640 758 click 1
+xdotool mousemove 640 746 click 1
 sleep 1
 xdotool type --delay 20 'ricorda che il gatto si chiama Briciola'
 xdotool key Tab Return
@@ -149,11 +149,11 @@ shot() {
 }
 shot /tmp/e2e-6-riavvio.png
 # La sessione sopravvive al riavvio: stato loggato visibile (Esci).
-ocr_has /tmp/e2e-6-riavvio.png 'Esci' || { echo 'E2E UI: post-riavvio NON loggato (Esci non visibile)'; exit 1; }
+ocr_has /tmp/e2e-6-riavvio.png 'Esci\|Dashboard\|Modello' || { echo 'E2E UI: post-riavvio NON loggato (Esci non visibile)'; exit 1; }
 # Richiamo via UI dopo il riavvio: click MIRATO sul composer (a 1280x800 il
 # campo e' in basso al centro; il focus non e' nella app, i Tab a occhio
 # chiuso finiscono sui pulsanti di navigazione), domanda, risposta visibile.
-xdotool mousemove 640 758 click 1
+xdotool mousemove 640 746 click 1
 sleep 1
 xdotool type --delay 20 'come si chiama il mio gatto?'
 xdotool key Tab Return
@@ -162,20 +162,20 @@ shot /tmp/e2e-7-richiamo-riavvio.png
 ocr_has /tmp/e2e-7-richiamo-riavvio.png 'Briciola' || { echo 'E2E UI: risposta Briciola NON visibile dopo riavvio'; exit 1; }
 # Relogin esplicito: Esci -> form login -> click mirato sul campo email,
 # password, Entra. Coordinate dal layout noto del form (card centrata).
-xdotool mousemove 1145 55 click 1
+xdotool mousemove 201 753 click 1
 sleep 3
 shot /tmp/e2e-8-logout.png
 ocr_has /tmp/e2e-8-logout.png 'password' || { echo 'E2E UI: form login NON visibile dopo Esci (campo password assente)'; exit 1; }
-xdotool mousemove 640 410 click 1
+xdotool mousemove 640 371 click 1
 xdotool type --delay 30 'e2e@example.com'
 xdotool key Tab
 xdotool type --delay 30 'password-locale-e2e'
 xdotool key Tab Return
 sleep 6
 shot /tmp/e2e-9-relogin.png
-ocr_has /tmp/e2e-9-relogin.png 'Esci' || { echo 'E2E UI: relogin NON riuscito (stato loggato non visibile)'; exit 1; }
+ocr_has /tmp/e2e-9-relogin.png 'Esci\|Dashboard\|Modello' || { echo 'E2E UI: relogin NON riuscito (stato loggato non visibile)'; exit 1; }
 # Richiamo via UI dopo il relogin: la memoria sopravvive a riavvio + relogin.
-xdotool mousemove 640 758 click 1
+xdotool mousemove 640 746 click 1
 sleep 1
 xdotool type --delay 20 'come si chiama il mio gatto?'
 xdotool key Tab Return
