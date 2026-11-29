@@ -133,7 +133,7 @@ echo 'registrazione via UI OK: frontend connesso al backend di riserva'
 
 # --- Dashboard: voce import sempre disponibile ------------------------------
 click_word /tmp/reserve-2-login.png 'Panoramica' || true
-xdotool mousemove 150 104 click 1
+xdotool mousemove 124 141 click 1
 sleep 4
 # La sezione "Agente ATLAS" sopra MigrationCard spinge la voce import sotto
 # la piega a 1280x800: scrollare in fondo PRIMA dello screenshot (rotella
