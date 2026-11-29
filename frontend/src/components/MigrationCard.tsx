@@ -1,3 +1,4 @@
+import { PanelIcon } from "./Dashboard";
 import { useState } from "react";
 import { api } from "../api";
 
@@ -40,7 +41,7 @@ export default function MigrationCard({ onRelogin }: { onRelogin: () => void }) 
 
   return (
     <section className="panel">
-      <h3>Importa dati da una versione precedente</h3>
+      <h3><PanelIcon title="Importa dati da una versione precedente" />Importa dati da una versione precedente</h3>
       {st.kind === "idle" && (
         <>
           <p className="muted">
