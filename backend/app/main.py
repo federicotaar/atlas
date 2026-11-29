@@ -37,7 +37,7 @@ from .routers import (
     whatsapp,
 )
 
-app = FastAPI(title="ATLAS", version=__version__, docs_url="/docs")
+app = FastAPI(title="Instinctt", version=__version__, docs_url="/docs")
 register_error_handlers(app)
 
 # CORS solo per le origini configurate (default: involucro desktop Tauri).
