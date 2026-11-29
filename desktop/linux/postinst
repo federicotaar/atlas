@@ -1,0 +1,8 @@
+#!/bin/sh
+# Dopo l'installazione: comando `instinctt` eseguibile e avvio automatico al login per ogni utente.
+chmod 0755 /usr/bin/instinctt 2>/dev/null || true
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl --global enable instinctt.service >/dev/null 2>&1 || true
+fi
+echo "Instinctt installato. Al prossimo accesso parte in background. Ora: 'instinctt start', poi 'instinctt open' per la dashboard."
+exit 0
