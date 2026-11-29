@@ -41,8 +41,8 @@ export default function App() {
   }
 
   return (
-    <>
-      <header className="topbar">
+    <div className="shell">
+      <aside className="side">
         <div className="brand">
           <img src="/instinctt-logo.svg" alt="Instinctt" className="logo" />
           <span className="wordmark">Instinctt</span>
@@ -63,12 +63,17 @@ export default function App() {
             Dashboard
           </button>
         </nav>
-        <button className="ghost" onClick={logout}>Esci</button>
-      </header>
-      <MigrationBanner onRelogin={logout} />
-      <main className={view === "chat" ? "view view-chat" : "view"}>
-        {view === "chat" ? <Chat /> : <Dashboard onRelogin={logout} />}
-      </main>
-    </>
+        <div className="side-foot">
+          <div className="side-meta">In esecuzione su questo computer.</div>
+          <button className="ghost" onClick={logout}>Esci</button>
+        </div>
+      </aside>
+      <div className="content">
+        <MigrationBanner onRelogin={logout} />
+        <main className={view === "chat" ? "view view-chat" : "view"}>
+          {view === "chat" ? <Chat /> : <Dashboard onRelogin={logout} />}
+        </main>
+      </div>
+    </div>
   );
 }
