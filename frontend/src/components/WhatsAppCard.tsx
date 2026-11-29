@@ -4,7 +4,6 @@
  *  self-chat e ai numeri approvati dal proprietario nella card Richieste
  *  di pairing; in server mode risponde solo nella self-chat. L'avviso
  *  rischio restrizioni/ban resta visibile nella card, sempre. */
-import { PanelIcon } from "./Dashboard";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { api, type WhatsAppStatus } from "../api";
@@ -73,7 +72,7 @@ export default function WhatsAppCard() {
   if (!st) {
     return (
       <section className="panel">
-        <h3><PanelIcon title="WhatsApp" />WhatsApp</h3>
+        <h3>WhatsApp</h3>
         {error ? (
           <>
             <div className="err">{error}</div>
@@ -90,7 +89,7 @@ export default function WhatsAppCard() {
 
   return (
     <section className="panel">
-      <h3><PanelIcon title="WhatsApp" />WhatsApp</h3>
+      <h3>WhatsApp</h3>
       {error && <div className="err">{error}</div>}
       <p className="muted">
         Collegamento non ufficiale (dispositivo collegato): puo' comportare
