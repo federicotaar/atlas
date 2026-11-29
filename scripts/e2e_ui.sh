@@ -17,15 +17,21 @@ grep -q 'local_password' /tmp/modes.json || { echo 'modes NON locali: il sidecar
 # piu' in alto nella pagina.
 click_word() {
   local png="$1" word="$2"
-  convert "$png" -negate -resize 200% /tmp/ocr-click.png
-  local geo
-  geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
-    awk -F'\t' -v w="$word" 'NR>1 && $12 == w {print $7" "$8" "$9" "$10; exit}')
-  if [ -z "$geo" ]; then
+  # Tema chiaro: testo scuro su fondo chiaro (OCR migliore SENZA negate), ma
+  # i pulsanti scuri hanno testo chiaro: provare entrambe le polarita'.
+  local geo="" pol
+  for pol in plain negate; do
+    if [ "$pol" = negate ]; then convert "$png" -negate -resize 200% /tmp/ocr-click.png
+    else convert "$png" -colorspace Gray -resize 200% /tmp/ocr-click.png; fi
     geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
-      awk -F'\t' -v w="$word" 'NR>1 && tolower($12) ~ tolower(w) {print $8" "$7" "$9" "$10}' | \
-      sort -n | head -1 | awk '{print $2" "$1" "$3" "$4}')
-  fi
+      awk -F'\t' -v w="$word" 'NR>1 && $12 == w {print $7" "$8" "$9" "$10; exit}')
+    if [ -z "$geo" ]; then
+      geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
+        awk -F'\t' -v w="$word" 'NR>1 && tolower($12) ~ tolower(w) {print $8" "$7" "$9" "$10}' | \
+        sort -n | head -1 | awk '{print $2" "$1" "$3" "$4}')
+    fi
+    [ -n "$geo" ] && break
+  done
   [ -n "$geo" ] || { echo "E2E UI: parola '$word' NON trovata via OCR" >&2; return 1; }
   set -- $geo
   echo "click_word '$word' -> x=$1 y=$2 w=$3 h=$4 (OCR 200%)"
@@ -34,6 +40,8 @@ click_word() {
 }
 # OCR onesto (tesseract): la prova e' quel che si VEDE nel frame.
 ocr_has() {
+  convert "$1" -colorspace Gray -resize 200% /tmp/ocr-work.png
+  tesseract /tmp/ocr-work.png stdout 2>/dev/null | grep -qi "$2" && return 0
   convert "$1" -negate -resize 200% /tmp/ocr-work.png
   tesseract /tmp/ocr-work.png stdout 2>/dev/null | grep -qi "$2"
 }
