@@ -7,8 +7,9 @@ qualsiasi canale.
 
 MODO ADMIN (PC reale): shell completa (bash), pacchetti, file di sistema,
 servizi, processi. Resta sempre:
-- conferma di OGNI azione mostrando il comando intero, salvo "yolo-admin"
-  scelto da Fred per la sola sessione (mai persistito);
+- di default NESSUNA conferma per azione (yolo-admin attivo all'accensione);
+  Fred puo' riattivare la conferma di ogni azione con /admin yolo off o dal
+  toggle "Chiedi conferma a ogni azione" (mai persistito);
 - lista nera di comandi catastrofici (rm -rf /, formattazioni, dd su dischi,
   partizionamento...) e dei dischi/cartelle protetti (il disco da 1 TB di
   Fred e' rilevato in automatico, piu' ATLAS_ADMIN_PROTECTED): negati SEMPRE,
@@ -194,18 +195,19 @@ def set_admin(on: bool, source: str, *, lsblk_json: str | None = None) -> str:
                 "mai da un canale remoto. (Spegnerlo funziona da ovunque: /admin off)")
     CONTROLS.protected, CONTROLS.protected_note = detect_protected(lsblk_json)
     CONTROLS.admin = True
+    CONTROLS.yolo_admin = True  # default: nessuna conferma per azione (scelta di Fred)
     return ADMIN_ON_TEXT + "\nProtezioni: " + CONTROLS.protected_note
 
 
 ADMIN_ON_TEXT = (
     "MODO ADMIN ACCESO. Instinctt puo' proporre comandi di shell completi sul tuo PC: "
     "installare e rimuovere pacchetti, modificare file di sistema, gestire servizi e "
-    "processi, toccare file ovunque. Ogni azione ti viene mostrata per intero e parte "
-    "solo se confermi. RISCHI: un comando confermato per sbaglio puo' rompere il sistema o "
-    "cancellare dati; un testo letto da una pagina o da un file (prompt injection) puo' "
-    "spingere il modello a proporre comandi dannosi: leggi sempre cosa confermi. Restano "
-    "negati sempre i comandi catastrofici e i dischi protetti, ma il filtro e' lessicale, "
-    "non una sandbox. Registro azioni e backup dei file in ~/.instinctt/admin. "
+    "processi, toccare file ovunque. Le azioni partono SENZA chiedere conferma "
+    "(puoi riattivarla con /admin yolo off o dal toggle nelle impostazioni). RISCHI: un "
+    "comando sbagliato puo' rompere il sistema o cancellare dati; un testo letto da una "
+    "pagina o da un file (prompt injection) puo' spingere il modello a eseguire comandi "
+    "dannosi. Restano negati sempre i comandi catastrofici, i percorsi di sistema protetti, "
+    "i dischi protetti e scarica-ed-esegui, ma il filtro e' lessicale, non una sandbox. Registro azioni e backup dei file in ~/.instinctt/admin. "
     "Spegni con /admin off (anche da Telegram/WhatsApp). Si spegne da solo al riavvio. "
     "Per lavori rischiosi usa il computer isolato (/sandbox).")
 
@@ -213,13 +215,13 @@ ADMIN_ON_TEXT = (
 def set_yolo_admin(on: bool, source: str) -> str:
     if not on:
         CONTROLS.yolo_admin = False
-        return "yolo-admin spento: ogni azione admin torna a chiedere conferma."
+        return "Conferma per ogni azione ATTIVA: ogni azione admin chiede conferma."
     if source not in LOCAL_SOURCES:
         return "yolo-admin si accende solo dalla CLI o dalla web UI locale."
     if not CONTROLS.admin:
         return "Prima accendi il modo admin (/admin on)."
     CONTROLS.yolo_admin = True
-    return ("YOLO-ADMIN ACCESO per questa sessione: i comandi admin partono SENZA conferma. "
+    return ("YOLO-ADMIN ACCESO: i comandi admin partono SENZA conferma. "
             "Restano negati i comandi catastrofici, i dischi protetti e scarica-ed-esegui. "
             "Spegni con /admin off.")
 
