@@ -33,7 +33,13 @@
           "libwebkit2gtk-4.1-0",
           "libgtk-3-0",
           "libc6 (>= 2.39)"
-        ]
+        ],
+        "files": {
+          "/usr/bin/instinctt": "linux/instinctt",
+          "/usr/lib/systemd/user/instinctt.service": "linux/instinctt.service"
+        },
+        "postInstallScript": "linux/postinst",
+        "preRemoveScript": "linux/prerm"
       }
     }
   }
