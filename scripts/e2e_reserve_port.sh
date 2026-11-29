@@ -120,7 +120,7 @@ sleep 6
 shot /tmp/reserve-2-login.png
 # Il mock 2.0.x su 8000 risponderebbe 404 a /auth/register: se la UI entra,
 # il frontend sta parlando col backend di riserva su 8100.
-ocr_has /tmp/reserve-2-login.png 'Esci\|Dashboard\|Modello' || {
+ocr_has /tmp/reserve-2-login.png 'Esci\|Panoramica\|Canali' || {
   echo 'E2E riserva: registrazione NON riuscita (frontend NON connesso al backend di riserva?)' >&2
   echo "T_ui_fail $(date +%T.%3N)" >&2
   for f in /tmp/reserve-1-auth.png /tmp/reserve-2-login.png; do
@@ -132,7 +132,7 @@ ocr_has /tmp/reserve-2-login.png 'Esci\|Dashboard\|Modello' || {
 echo 'registrazione via UI OK: frontend connesso al backend di riserva'
 
 # --- Dashboard: voce import sempre disponibile ------------------------------
-click_word /tmp/reserve-2-login.png 'Dashboard'
+click_word /tmp/reserve-2-login.png 'Panoramica'
 sleep 4
 # La sezione "Agente ATLAS" sopra MigrationCard spinge la voce import sotto
 # la piega a 1280x800: scrollare in fondo PRIMA dello screenshot (rotella
