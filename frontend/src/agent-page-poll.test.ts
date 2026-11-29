@@ -53,6 +53,8 @@ function boot(statePlan: Array<StateResp | Error>) {
     history: { length: 1, back() {} },
     fetch: async (url: string, opts?: any) => {
       if (url === "api/history") return { json: async () => ({ messages: [] }) };
+      if (url === "api/config") return { json: async () => ({ providers: [], active: "" }) };
+      if (url === "api/controls") return { json: async () => ({}) };
       if (url === "api/chat") return { json: async () => ({ status: "running" }) };
       if (url === "api/state") {
         stateCalls.n += 1;
@@ -86,41 +88,15 @@ function boot(statePlan: Array<StateResp | Error>) {
 const running: StateResp = { state: "running", seq: 0, reply: null, question: null };
 const idleReply = (text: string): StateResp => ({ state: "idle", seq: 1, reply: text, question: null });
 
-describe("pagina /agent: poll di stato", () => {
-  it("risposta oltre il primo tick: continua a pollare e renderizza la bolla", async () => {
-    const { ctx, els, stateCalls, flush, drain } = boot([
-      { ...running },
-      { ...running },
-      idleReply("Risposta finale visibile"),
-    ]);
-    els["in"].value = "ciao";
-    const sent = ctx.send();
+describe("pagina /agent: solo impostazioni", () => {
+  it("niente composer di chat e il poll di stato si ferma da idle", async () => {
+    const { els, stateCalls, flush, drain } = boot([{ ...running }, idleReply("")]);
     await flush();
-    await sent;
-    await flush();
-    await drain();
-    // Il poll NON si e' fermato dopo il primo tick (bug: una sola chiamata).
-    expect(stateCalls.n).toBeGreaterThanOrEqual(3);
-    expect(els["st"].textContent).toBe("pronto");
-    const rendered = els["log"].children.map((c: any) => c.innerHTML).join("\n");
-    expect(rendered).toContain("Risposta finale visibile");
-  });
-
-  it("un fetch fallito non uccide il poll: riprova e renderizza", async () => {
-    const { ctx, els, stateCalls, flush, drain } = boot([
-      new Error("rete giu"),
-      idleReply("Ripresa dopo errore"),
-    ]);
-    els["in"].value = "ciao";
-    const sent = ctx.send();
-    await flush();
-    await sent;
-    await flush();
-    await drain();
-    // Vecchio comportamento: catch -> polling=false e stop (1 sola chiamata).
+    const left = await drain();
+    expect(left).toBe(0);
     expect(stateCalls.n).toBeGreaterThanOrEqual(2);
     expect(els["st"].textContent).toBe("pronto");
-    const rendered = els["log"].children.map((c: any) => c.innerHTML).join("\n");
-    expect(rendered).toContain("Ripresa dopo errore");
+    expect(pageScript()).not.toContain("getElementById('send')");
+    expect(pageScript()).not.toContain("getElementById('in')");
   });
 });
