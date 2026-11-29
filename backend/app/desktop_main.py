@@ -23,6 +23,8 @@ def _install_parent_death_watch() -> None:
     """
     if sys.platform != "linux":
         return
+    if os.environ.get("ATLAS_SERVICE") == "1":
+        return  # servizio in background: deve sopravvivere a chi lo ha avviato
     try:
         libc = ctypes.CDLL("libc.so.6", use_errno=True)
         PR_SET_PDEATHSIG = 1
@@ -66,6 +68,17 @@ def _start_app_watchdog() -> None:
 
 
 def main() -> None:
+    # `atlas-backend service <comando>`: gestione del servizio in background (vedi service.py).
+    # `service run` e' il server in primo piano usato da systemd/launchd/Task Scheduler.
+    if len(sys.argv) > 1 and sys.argv[1] == "service":
+        from . import service as _service
+
+        if len(sys.argv) > 2 and sys.argv[2] == "run":
+            os.environ["ATLAS_SERVICE"] = "1"
+            os.environ.setdefault("ATLAS_PORT", str(_service.service_port()))
+            os.environ.setdefault("ATLAS_DESKTOP_DATA_DIR", str(_service.data_dir()))
+        else:
+            sys.exit(_service.main(sys.argv[2:]))
     _install_parent_death_watch()
     _start_app_watchdog()
     data_dir = Path(
