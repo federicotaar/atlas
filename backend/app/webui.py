@@ -41,27 +41,25 @@ PAGE = """<!doctype html>
 <title>Instinctt</title>
 <style>
 :root{color-scheme:light}
-body{margin:0;background:#fbf9f4;color:#221e18;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
+body{margin:0;background:#fcfbf7;color:#1f1d19;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
 display:flex;flex-direction:column;height:100vh;-webkit-font-smoothing:antialiased}
-header{padding:12px 20px;background:rgba(251,249,244,.88);backdrop-filter:blur(12px);border-bottom:1px solid #ece6d8;
-font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:19px;font-weight:600;letter-spacing:.04em}
-header span{color:#7a705e;font-family:system-ui,sans-serif;font-weight:400;font-size:12px;letter-spacing:0;margin-left:8px}
-#log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;max-width:820px;width:100%;margin:0 auto;box-sizing:border-box}
-.msg{max-width:80%;padding:10px 16px;border-radius:18px;white-space:pre-wrap;word-wrap:break-word}
-.me{align-self:flex-end;background:#221e18;color:#fff8ec;border-bottom-right-radius:6px}
-.atlas{align-self:flex-start;background:#fffefb;border:1px solid #ece6d8;border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(60,40,10,.06)}
-.sys{align-self:center;color:#7a705e;font-size:12px;font-style:italic}
-.muted{color:#7a705e;font-size:12.5px}
-#bar{display:flex;gap:8px;padding:12px 20px 18px;max-width:820px;width:100%;margin:0 auto;box-sizing:border-box}
-#in{flex:1;background:#fffefb;border:1px solid #ddd5c0;border-radius:999px;color:#221e18;padding:11px 18px;font:inherit;box-shadow:0 8px 24px rgba(60,40,10,.08)}
-#in:focus{outline:none;border-color:#b4532a;box-shadow:0 0 0 3px rgba(180,83,42,.16)}
-button{background:transparent;border:1px solid #ddd5c0;border-radius:999px;color:#221e18;
-padding:7px 16px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer}
-button:hover{background:#f3efe5}
-#send{background:#221e18;color:#fff8ec;border-color:#221e18}
-#send:hover{background:#3a3228}
-#stop{color:#b3261e}
-#cfg{background:#fffefb}
+header{padding:10px 20px;background:#f7f5ee;border-bottom:1px solid #e8e3d6;font-size:15px;font-weight:650;display:flex;align-items:center;gap:10px}
+header span{color:#6f6a5e;font-weight:400;font-size:12px}
+#log{flex:1;overflow-y:auto;padding:8px 20px;display:flex;flex-direction:column;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}
+.msg{padding:14px 0;border-bottom:1px solid #e8e3d6;white-space:pre-wrap;word-wrap:break-word}
+.me{color:#1f1d19;font-weight:500}
+.atlas{color:#1f1d19}
+.sys{color:#6f6a5e;font-size:12px;padding:8px 0}
+.muted{color:#6f6a5e;font-size:12.5px}
+#bar{display:flex;gap:8px;padding:12px 20px 18px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box;border-top:1px solid #e8e3d6}
+#in{flex:1;background:#fff;border:1px solid #d6cfbd;border-radius:7px;color:#1f1d19;padding:10px 12px;font:inherit}
+#in:focus{outline:none;border-color:#2f5d50;box-shadow:0 0 0 3px rgba(47,93,80,.14)}
+button{background:#fff;border:1px solid #d6cfbd;border-radius:7px;color:#1f1d19;padding:6px 14px;font:inherit;font-weight:500;font-size:13px;cursor:pointer}
+button:hover{background:#f7f5ee}
+#send{background:#1f1d19;color:#fff;border-color:#1f1d19;font-weight:600}
+#send:hover{background:#38342c}
+#stop{color:#a8281f}
+#cfg{background:#fff}
 </style></head><body>
 <header><button id="back" title="Torna alla dashboard" style="display:none">Indietro</button>
 Instinctt <span id="st">pronto</span>
