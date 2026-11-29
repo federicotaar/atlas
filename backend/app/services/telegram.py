@@ -185,13 +185,13 @@ def handle_update(db: Session, settings: Settings, link: TelegramLink,
                 # ai prossimi avvii).
                 _agent_bridge.on_identity("telegram", str(chat_id), display)
             _api(token, "sendMessage", chat_id=chat_id,
-                 text="ATLAS collegato. Scrivimi qui: ricordero' quello che mi "
+                 text="Instinctt collegato. Scrivimi qui: ricordero' quello che mi "
                       "chiedi di ricordare e rispondero' alle tue domande, come "
                       "nella app.")
         else:
             _api(token, "sendMessage", chat_id=chat_id,
                  text="Codice non valido o scaduto. Genera un nuovo codice "
-                      "dalla app ATLAS.")
+                      "dalla app Instinctt.")
         return
 
     if _agent_bridge is not None:
