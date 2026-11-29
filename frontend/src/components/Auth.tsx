@@ -5,24 +5,6 @@ type Mode = "login" | "register";
 type LoginMethod = null | "password" | "code";
 type RegisterStep = "email" | "code" | "password";
 
-function Hero() {
-  const ico = (d: string) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
-  );
-  return (
-    <aside className="auth-hero">
-      <img src="/instinctt-logo.svg" alt="" className="hero-mark" />
-      <h2 className="hero-title">Il tuo assistente, <em>sempre acceso</em>, sul tuo computer.</h2>
-      <p className="hero-lead">Instinctt lavora in background: ricorda, ragiona e ti avvisa prima che tu debba chiedere.</p>
-      <ul className="hero-points">
-        <li><span className="hero-ico">{ico("M12 3l8 4v5c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V7l8-4z")}</span><div><b>Dati in locale</b><span>Memorie e conversazioni restano sul tuo dispositivo.</span></div></li>
-        <li><span className="hero-ico">{ico("M12 6v6l4 2M12 3a9 9 0 100 18 9 9 0 000-18z")}</span><div><b>Proattivo</b><span>Promemoria, previsioni e automazioni senza aprire nulla.</span></div></li>
-        <li><span className="hero-ico">{ico("M9 12l2 2 4-4M12 3a9 9 0 100 18 9 9 0 000-18z")}</span><div><b>Sei tu a decidere</b><span>Ogni azione sensibile aspetta la tua conferma.</span></div></li>
-      </ul>
-    </aside>
-  );
-}
-
 export default function Auth({ onLogin, sessionNotice }: { onLogin: () => void; sessionNotice?: string | null }) {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -180,8 +162,6 @@ export default function Auth({ onLogin, sessionNotice }: { onLogin: () => void; 
 
   return (
     <div className="auth-wrap">
-      <Hero />
-      <div className="auth-side">
       <div className="auth-card">
         <img src="/instinctt-logo.svg" alt="Instinctt" className="auth-logo" />
         <h1 className="auth-title">Instinctt</h1>
@@ -299,7 +279,7 @@ export default function Auth({ onLogin, sessionNotice }: { onLogin: () => void; 
           </form>
         )}
       </div>
-      </div>
+      <p className="auth-foot">Instinctt gira in background sul tuo computer. Memorie e conversazioni restano qui.</p>
     </div>
   );
 }
