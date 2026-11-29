@@ -19,8 +19,8 @@ Quick start
 -----------
 1. Clona la repo:
 
-   git clone https://github.com/federicotaar/study-buddy.git
-   cd study-buddy
+   git clone https://github.com/federicotaar/instinctt.git
+   cd instinctt
 
 2. Apri il file `index.html` con il browser (doppio click) oppure esegui un semplice server:
 
