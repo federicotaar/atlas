@@ -55,7 +55,7 @@ import -window root /tmp/e2e-1-auth.png
 # "registrazione" digitava dentro una app gia' autenticata e il relogin
 # e2e falliva perche' l'utente non era mai stato creato). Se loggata,
 # uscire PRIMA: la registrazione qui deve essere reale e deterministica.
-if ocr_has /tmp/e2e-1-auth.png 'Esci\|Dashboard\|Modello'; then
+if ocr_has /tmp/e2e-1-auth.png 'Esci\|Panoramica\|Canali'; then
   click_word /tmp/e2e-1-auth.png 'Esci' || { echo 'E2E UI: Esci non letto via OCR: click alle coordinate note (barra laterale, in basso a sinistra)'; xdotool mousemove 201 753 click 1; }
   sleep 3
   import -window root /tmp/e2e-1b-logout.png
@@ -71,33 +71,24 @@ import -window root /tmp/e2e-2-registrazione.png
 xdotool key Tab Return
 sleep 4
 import -window root /tmp/e2e-3-chat.png
-ocr_has /tmp/e2e-3-chat.png 'Esci\|Dashboard\|Modello' || { echo 'E2E UI: registrazione NON riuscita (stato loggato assente)'; exit 1; }
-# La destinazione post-registrazione non e' garantita (vista Chat oppure
-# Dashboard): navigare ESPLICITAMENTE alla Chat col click OCR sulla voce di
-# navigazione. Digitare a occhio chiuso qui finiva nel campo token Telegram
-# della Dashboard (run 42470527636: la frase "ricorda che..." e' stata
-# inviata come token e il salvataggio non e' mai avvenuto).
-click_word /tmp/e2e-3-chat.png 'Chat' || { echo 'E2E UI: voce Chat NON trovata via OCR'; exit 1; }
-sleep 3
-# Click mirato sul composer (stesso punto usato dopo il riavvio): il focus
-# non arriva da solo nel campo di input.
-xdotool mousemove 640 746 click 1
-sleep 1
-xdotool type --delay 20 'ricorda che il gatto si chiama Briciola'
-xdotool key Tab Return
-sleep 6
-import -window root /tmp/e2e-4-salvato.png
-# Asserzione sulla conferma del backend ("Salvato.", bolla scura = OCR
-# affidabile dopo negate). NON sul testo utente: la bolla utente e' chiara,
-# dopo -negate diventa scura e tesseract la legge male (run 42473097331:
-# "Briciola" perso, salvataggio in realta' riuscito).
-ocr_has /tmp/e2e-4-salvato.png 'Salvato' || { echo 'E2E UI: conferma salvataggio memoria NON visibile in chat'; exit 1; }
-echo 'memoria salvata via chat OK'
-xdotool type --delay 20 'come si chiama il mio gatto?'
-xdotool key Tab Return
-sleep 6
-import -window root /tmp/e2e-5-richiamo.png
-ocr_has /tmp/e2e-5-richiamo.png 'Briciola' || { echo 'E2E UI: richiamo Briciola NON visibile prima del riavvio'; exit 1; }
+ocr_has /tmp/e2e-3-chat.png 'Esci\|Panoramica\|Canali' || { echo 'E2E UI: registrazione NON riuscita (stato loggato assente)'; exit 1; }
+# Instinctt non si usa piu in chat dalla dashboard (si parla via Telegram/
+# WhatsApp): memoria e richiamo si provano con l'API reale del backend
+# impacchettato, la UI si prova con registrazione, sessione, relogin e viste.
+e2e_token() {
+  curl -s -X POST http://127.0.0.1:8000/auth/login -H 'content-type: application/json' \
+    -d '{"email":"e2e@example.com","password":"password-locale-e2e"}' \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])'
+}
+e2e_ask() {
+  curl -s -X POST http://127.0.0.1:8000/ask -H "Authorization: Bearer $(e2e_token)" \
+    -H 'content-type: application/json' -d "{\"text\": \"$1\"}"
+}
+R=$(e2e_ask 'ricorda che il gatto si chiama Briciola'); echo "ask1: $R" | head -c 300; echo
+echo "$R" | grep -qi 'Salvato' || { echo 'E2E UI: conferma salvataggio memoria NON ricevuta dall API'; exit 1; }
+echo 'memoria salvata OK'
+R=$(e2e_ask 'come si chiama il mio gatto?'); echo "ask2: $R" | head -c 300; echo
+echo "$R" | grep -qi 'Briciola' || { echo 'E2E UI: richiamo Briciola NON ricevuto prima del riavvio'; exit 1; }
 echo 'richiamo pre-riavvio OK'
 pkill -f 'target/release/atlas-desktop' || true
 # Anche i processi figli WebKit: se sopravvivono tengono il lock del profilo
@@ -149,17 +140,9 @@ shot() {
 }
 shot /tmp/e2e-6-riavvio.png
 # La sessione sopravvive al riavvio: stato loggato visibile (Esci).
-ocr_has /tmp/e2e-6-riavvio.png 'Esci\|Dashboard\|Modello' || { echo 'E2E UI: post-riavvio NON loggato (Esci non visibile)'; exit 1; }
-# Richiamo via UI dopo il riavvio: click MIRATO sul composer (a 1280x800 il
-# campo e' in basso al centro; il focus non e' nella app, i Tab a occhio
-# chiuso finiscono sui pulsanti di navigazione), domanda, risposta visibile.
-xdotool mousemove 640 746 click 1
-sleep 1
-xdotool type --delay 20 'come si chiama il mio gatto?'
-xdotool key Tab Return
-sleep 8
+ocr_has /tmp/e2e-6-riavvio.png 'Esci\|Panoramica\|Canali' || { echo 'E2E UI: post-riavvio NON loggato (Esci non visibile)'; exit 1; }
+R=$(e2e_ask 'come si chiama il mio gatto?'); echo "$R" | grep -qi 'Briciola' || { echo 'E2E UI: risposta Briciola NON ricevuta dopo riavvio'; echo "$R" | head -c 300; exit 1; }
 shot /tmp/e2e-7-richiamo-riavvio.png
-ocr_has /tmp/e2e-7-richiamo-riavvio.png 'Briciola' || { echo 'E2E UI: risposta Briciola NON visibile dopo riavvio'; exit 1; }
 # Relogin esplicito: Esci -> form login -> click mirato sul campo email,
 # password, Entra. Coordinate dal layout noto del form (card centrata).
 xdotool mousemove 201 753 click 1
@@ -173,15 +156,9 @@ xdotool type --delay 30 'password-locale-e2e'
 xdotool key Tab Return
 sleep 6
 shot /tmp/e2e-9-relogin.png
-ocr_has /tmp/e2e-9-relogin.png 'Esci\|Dashboard\|Modello' || { echo 'E2E UI: relogin NON riuscito (stato loggato non visibile)'; exit 1; }
-# Richiamo via UI dopo il relogin: la memoria sopravvive a riavvio + relogin.
-xdotool mousemove 640 746 click 1
-sleep 1
-xdotool type --delay 20 'come si chiama il mio gatto?'
-xdotool key Tab Return
-sleep 8
+ocr_has /tmp/e2e-9-relogin.png 'Esci\|Panoramica\|Canali' || { echo 'E2E UI: relogin NON riuscito (stato loggato non visibile)'; exit 1; }
+R=$(e2e_ask 'come si chiama il mio gatto?'); echo "$R" | grep -qi 'Briciola' || { echo 'E2E UI: risposta Briciola NON ricevuta dopo relogin'; echo "$R" | head -c 300; exit 1; }
 shot /tmp/e2e-10-richiamo-relogin.png
-ocr_has /tmp/e2e-10-richiamo-relogin.png 'Briciola' || { echo 'E2E UI: risposta Briciola NON visibile dopo relogin'; exit 1; }
 TOKEN=$(curl -s -X POST http://127.0.0.1:8000/auth/login -H 'content-type: application/json' -d '{"email":"e2e@example.com","password":"password-locale-e2e"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
 curl -s http://127.0.0.1:8000/me/export -H "Authorization: Bearer $TOKEN" | tee /tmp/e2e-export.json | grep -i briciola || { echo 'Briciola NON trovata in /me/export:'; cat /tmp/e2e-export.json; exit 1; }
 echo 'E2E UI: registrazione + salvataggio + riavvio + relogin UI + persistenza OK'
@@ -191,7 +168,7 @@ echo 'E2E UI: registrazione + salvataggio + riavvio + relogin UI + persistenza O
 # che si VEDE dopo il click (navigation/window reale), non sull'href
 # composto. Nessun windowactivate qui: se il link apre una nuova finestra o
 # il browser di sistema, la cattura deve vedere quello.
-click_word /tmp/e2e-10-richiamo-relogin.png 'Dashboard' || { echo 'E2E UI: voce Dashboard NON trovata via OCR'; exit 1; }
+click_word /tmp/e2e-10-richiamo-relogin.png 'Panoramica' || { echo 'E2E UI: voce Panoramica NON trovata via OCR'; exit 1; }
 sleep 3
 # La posizione della sezione "Agente Instinctt" dipende da quante card la
 # dashboard renderizza (pairing, migrazione, ...): NESSUNA posizione di
