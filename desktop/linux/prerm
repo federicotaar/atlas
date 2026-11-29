@@ -1,0 +1,6 @@
+#!/bin/sh
+# Alla rimozione: niente piu' avvio automatico (i dati degli utenti restano).
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+  command -v systemctl >/dev/null 2>&1 && systemctl --global disable instinctt.service >/dev/null 2>&1 || true
+fi
+exit 0
