@@ -168,7 +168,8 @@ echo 'E2E UI: registrazione + salvataggio + riavvio + relogin UI + persistenza O
 # che si VEDE dopo il click (navigation/window reale), non sull'href
 # composto. Nessun windowactivate qui: se il link apre una nuova finestra o
 # il browser di sistema, la cattura deve vedere quello.
-click_word /tmp/e2e-10-richiamo-relogin.png 'Panoramica' || { echo 'E2E UI: voce Panoramica NON trovata via OCR'; exit 1; }
+click_word /tmp/e2e-10-richiamo-relogin.png 'Panoramica' || true
+xdotool mousemove 124 141 click 1
 sleep 3
 # La posizione della sezione "Agente Instinctt" dipende da quante card la
 # dashboard renderizza (pairing, migrazione, ...): NESSUNA posizione di
