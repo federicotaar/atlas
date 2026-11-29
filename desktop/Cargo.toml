@@ -2,7 +2,7 @@
 name = "atlas-desktop"
 version = "3.0.5"
 edition = "2021"
-description = "App desktop ATLAS (Tauri): avvia il backend Python come sidecar e riusa solo istanze ATLAS compatibili"
+description = "Instinctt: assistente locale che resta attivo in background, dashboard nel browser (launcher senza finestra, backend Python come sidecar)"
 
 [lib]
 name = "atlas_desktop_lib"
