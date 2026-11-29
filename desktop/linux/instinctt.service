@@ -1,0 +1,14 @@
+[Unit]
+Description=Instinctt (assistente locale in background)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/atlas-backend service run
+Environment=ATLAS_PORT=8100
+Environment=ATLAS_DESKTOP_DATA_DIR=%h/.local/share/com.fredrichlabs.atlas
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
