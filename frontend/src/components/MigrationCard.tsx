@@ -39,7 +39,7 @@ export default function MigrationCard({ onRelogin }: { onRelogin: () => void }) 
   }
 
   return (
-    <section className="panel">
+    <section className="panel wide">
       <h3>Importa dati da una versione precedente</h3>
       {st.kind === "idle" && (
         <>
