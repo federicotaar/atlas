@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { hasToken, setOnUnauthorized, setToken } from "./api";
 import Auth from "./components/Auth";
-import Chat from "./components/Chat";
-import Dashboard from "./components/Dashboard";
+import Dashboard, { Channels } from "./components/Dashboard";
 import MigrationBanner from "./components/MigrationBanner";
 
 export default function App() {
   const [logged, setLogged] = useState(hasToken());
-  const [view, setView] = useState<"chat" | "dashboard">("chat");
+  const [view, setView] = useState<"channels" | "dashboard">("channels");
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,18 +48,18 @@ export default function App() {
         </div>
         <nav className="seg">
           <button
-            className={view === "chat" ? "seg-item active" : "seg-item"}
-            aria-pressed={view === "chat"}
-            onClick={() => setView("chat")}
+            className={view === "channels" ? "seg-item active" : "seg-item"}
+            aria-pressed={view === "channels"}
+            onClick={() => setView("channels")}
           >
-            Chat
+            Canali
           </button>
           <button
             className={view === "dashboard" ? "seg-item active" : "seg-item"}
             aria-pressed={view === "dashboard"}
             onClick={() => setView("dashboard")}
           >
-            Dashboard
+            Panoramica
           </button>
         </nav>
         <div className="side-foot">
@@ -70,8 +69,8 @@ export default function App() {
       </aside>
       <div className="content">
         <MigrationBanner onRelogin={logout} />
-        <main className={view === "chat" ? "view view-chat" : "view"}>
-          {view === "chat" ? <Chat /> : <Dashboard onRelogin={logout} />}
+        <main className="view">
+          {view === "channels" ? <Channels /> : <Dashboard onRelogin={logout} />}
         </main>
       </div>
     </div>
