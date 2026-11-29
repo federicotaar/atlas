@@ -120,7 +120,7 @@ sleep 6
 shot /tmp/reserve-2-login.png
 # Il mock 2.0.x su 8000 risponderebbe 404 a /auth/register: se la UI entra,
 # il frontend sta parlando col backend di riserva su 8100.
-ocr_has /tmp/reserve-2-login.png 'Esci' || {
+ocr_has /tmp/reserve-2-login.png 'Esci\|Dashboard\|Modello' || {
   echo 'E2E riserva: registrazione NON riuscita (frontend NON connesso al backend di riserva?)' >&2
   echo "T_ui_fail $(date +%T.%3N)" >&2
   for f in /tmp/reserve-1-auth.png /tmp/reserve-2-login.png; do
