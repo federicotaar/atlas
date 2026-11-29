@@ -123,6 +123,9 @@ shot /tmp/reserve-2-login.png
 ocr_has /tmp/reserve-2-login.png 'Esci' || {
   echo 'E2E riserva: registrazione NON riuscita (frontend NON connesso al backend di riserva?)' >&2
   echo "T_ui_fail $(date +%T.%3N)" >&2
+  for f in /tmp/reserve-1-auth.png /tmp/reserve-2-login.png; do
+    convert "$f" -resize 700x -quality 40 jpg:- 2>/dev/null | base64 -w 2000 | sed "s|^|IMG_$(basename $f) |" >&2 || true
+  done
   tail -40 /tmp/atlas-reserve.log >&2 || true
   exit 1
 }
