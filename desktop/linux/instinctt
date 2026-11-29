@@ -1,0 +1,3 @@
+#!/bin/sh
+# Comando `instinctt`: gestisce il servizio in background (start, stop, status, open, logs, enable, disable).
+exec /usr/bin/atlas-backend service "$@"
