@@ -81,7 +81,9 @@ Instinctt <span id="st">pronto</span>
 <div id="ctl" style="margin-top:12px;border-top:1px solid #ece6d8;padding-top:10px">
 <b>Controlli (tutti spenti di default)</b>
 <label style="display:block;margin-top:6px"><input type="checkbox" id="ctl-admin"> Modo admin sul PC
-<span class="muted">- shell completa, pacchetti, file di sistema; ogni azione chiede conferma</span></label>
+<span class="muted">- shell completa, pacchetti, file di sistema; nessuna conferma per azione; restano i blocchi di sicurezza</span></label>
+<label style="display:block;margin:4px 0 0 22px"><input type="checkbox" id="ctl-confirm"> Chiedi conferma a ogni azione
+<span class="muted">- solo con il modo admin acceso</span></label>
 <label style="display:block;margin-top:4px"><input type="checkbox" id="ctl-screen"> Visione dello schermo
 <span class="muted">- una schermata solo quando la chiedi, mai in background</span></label>
 <label style="display:block;margin-top:4px"><input type="checkbox" id="ctl-sandbox"> Computer isolato
@@ -138,7 +140,7 @@ async function cfgLoad(){
 }
 
 const CTL = {
-  'ctl-admin': ['/admin on', '/admin off', 'MODO ADMIN: Instinctt potrà proporre comandi completi sul tuo PC (installare e rimuovere programmi, modificare file di sistema, gestire servizi). Ogni azione ti viene mostrata e parte solo se confermi, ma un comando confermato per sbaglio può rompere il sistema o cancellare dati, e un testo letto da una pagina web può spingere il modello a proporre comandi dannosi. Restano negati i comandi catastrofici e il disco da 1 TB. Si spegne da solo al riavvio. Accendere?'],
+  'ctl-admin': ['/admin on', '/admin off', 'MODO ADMIN: Instinctt potrà eseguire comandi completi sul tuo PC (installare e rimuovere programmi, modificare file di sistema, gestire servizi) SENZA chiederti conferma a ogni azione (puoi riattivarla con il toggle \"Chiedi conferma a ogni azione\"). Un comando sbagliato può rompere il sistema o cancellare dati, e un testo letto da una pagina web può spingere il modello a eseguire comandi dannosi. Restano negati i comandi catastrofici, i percorsi di sistema protetti e il disco da 1 TB. Si spegne da solo al riavvio. Accendere?'],
   'ctl-screen': ['/vision screen on', '/vision screen off', 'VISIONE DELLO SCHERMO: Instinctt potrà catturare una schermata del tuo PC solo quando glielo chiedi, e descriverla con un modello locale (la immagine resta sul PC salvo cloud acceso da te). Mai catture in background. Accendere?'],
   'ctl-sandbox': ['/sandbox on', '/sandbox off', 'COMPUTER ISOLATO: serve Docker. La prima volta costruisce un Ubuntu separato (alcuni minuti, qualche GB). Non vede i tuoi file. Accendere?']
 };
@@ -146,8 +148,14 @@ async function ctlLoad(){
   try { const r = await fetch('api/controls'); const c = await r.json();
     document.getElementById('ctl-admin').checked = !!c.admin;
     document.getElementById('ctl-screen').checked = !!c.screen;
-    document.getElementById('ctl-sandbox').checked = !!c.sandbox; } catch(e){}
+    document.getElementById('ctl-sandbox').checked = !!c.sandbox;
+    const cf = document.getElementById('ctl-confirm'); cf.checked = !!c.admin && !c.yolo_admin; cf.disabled = !c.admin; } catch(e){}
 }
+document.getElementById('ctl-confirm').onchange = async (ev) => {
+  const r = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message: ev.target.checked ? '/admin yolo off' : '/admin yolo on'})});
+  const s = await r.json(); document.getElementById('cfgmsg').textContent = s.reply || ''; ctlLoad();
+};
 for (const id in CTL) {
   document.getElementById(id).onchange = async (ev) => {
     const on = ev.target.checked;
