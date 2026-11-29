@@ -1,6 +1,7 @@
 /** Connettore Telegram: collega il bot, accoppia con /start <codice>, scollega.
  *  Il token resta solo nel backend (cifrato). L'accoppiamento e' sempre
  *  un'azione esplicita dell'utente dalla sua app Telegram. */
+import { PanelIcon } from "./Dashboard";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { api, type TelegramStatus } from "../api";
@@ -91,7 +92,7 @@ export default function TelegramCard() {
   if (!st) {
     return (
       <section className="panel">
-        <h3>Telegram</h3>
+        <h3><PanelIcon title="Telegram" />Telegram</h3>
         {error ? (
           <>
             <div className="err">{error}</div>
@@ -108,7 +109,7 @@ export default function TelegramCard() {
 
   return (
     <section className="panel">
-      <h3>Telegram</h3>
+      <h3><PanelIcon title="Telegram" />Telegram</h3>
       {error && <div className="err">{error}</div>}
 
       {!st.connected && (
