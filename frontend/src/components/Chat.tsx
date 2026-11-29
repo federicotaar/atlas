@@ -83,9 +83,14 @@ export default function Chat() {
       )}
       {turns.length === 0 && (
         <div className="empty-chat">
-          <img src="/atlas-logo.png" alt="" />
+          <img src="/instinctt-logo.svg" alt="" />
           <div className="hello">Come posso aiutarti?</div>
           <div className="hint">Fai una domanda, oppure scrivi "ricorda che ..." per salvare una memoria.</div>
+          <div className="chips">
+            {["Cosa ricordi di me?", "Cosa ho in programma questa settimana?", "Ricorda che ...", "Quali strumenti hai?"].map((c) => (
+              <button key={c} type="button" className="chip" onClick={() => { setInput(c); inputRef.current?.focus(); }}>{c}</button>
+            ))}
+          </div>
         </div>
       )}
       {turns.length > 0 && (
@@ -98,7 +103,7 @@ export default function Chat() {
               </div>
               <div className="bubble atlas">
                 <div className="bubble-label">
-                  <img className="avatar" src="/atlas-logo.png" alt="" />
+                  <img className="avatar" src="/instinctt-logo.svg" alt="" />
                   Instinctt
                 </div>
                 {t.response.model?.includes("->extractive-fallback") && (
