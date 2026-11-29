@@ -128,7 +128,7 @@ export async function initApiBase(): Promise<void> {
     delay = Math.min(delay * 2, 3_000);
   }
   discoveryFailed = true;
-  rejectGate(new Error("backend ATLAS non trovato entro il tempo previsto"));
+  rejectGate(new Error("backend Instinctt non trovato entro il tempo previsto"));
 }
 
 let token: string | null =
