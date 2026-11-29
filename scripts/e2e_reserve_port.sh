@@ -132,7 +132,8 @@ ocr_has /tmp/reserve-2-login.png 'Esci\|Panoramica\|Canali' || {
 echo 'registrazione via UI OK: frontend connesso al backend di riserva'
 
 # --- Dashboard: voce import sempre disponibile ------------------------------
-click_word /tmp/reserve-2-login.png 'Panoramica'
+click_word /tmp/reserve-2-login.png 'Panoramica' || true
+xdotool mousemove 150 104 click 1
 sleep 4
 # La sezione "Agente ATLAS" sopra MigrationCard spinge la voce import sotto
 # la piega a 1280x800: scrollare in fondo PRIMA dello screenshot (rotella
@@ -149,6 +150,8 @@ for i in $(seq 1 10); do
 done
 [ "$found" = 1 ] || {
   echo 'E2E riserva: voce "Importa dati da una versione precedente" NON visibile in Dashboard' >&2
+  convert /tmp/reserve-3-dashboard.png -resize 700x -quality 40 jpg:- 2>/dev/null | base64 -w 2000 | sed "s|^|IMG_reserve-3 |" >&2 || true
+  tesseract /tmp/ocr-reserve.png stdout 2>/dev/null | head -30 >&2 || true
   exit 1
 }
 echo 'voce import visibile in Dashboard'
