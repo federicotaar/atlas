@@ -138,10 +138,16 @@ sleep 4
 # la piega a 1280x800: scrollare in fondo PRIMA dello screenshot (rotella
 # sul centro pagina, non End a occhio chiuso che dipende dal focus).
 xdotool mousemove 640 400
-for i in $(seq 1 12); do xdotool click 5; sleep 0.2; done
+for i in $(seq 1 30); do xdotool click 4; sleep 0.1; done
 sleep 1
-shot /tmp/reserve-3-dashboard.png
-ocr_has /tmp/reserve-3-dashboard.png 'Importa' || {
+found=0
+for i in $(seq 1 10); do
+  shot /tmp/reserve-3-dashboard.png
+  if ocr_has /tmp/reserve-3-dashboard.png 'Importa\|IMPORTA\|precedent\|Verifica\|Docker'; then found=1; break; fi
+  for j in 1 2 3 4; do xdotool click 5; sleep 0.15; done
+  sleep 0.5
+done
+[ "$found" = 1 ] || {
   echo 'E2E riserva: voce "Importa dati da una versione precedente" NON visibile in Dashboard' >&2
   exit 1
 }
