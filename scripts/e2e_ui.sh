@@ -81,7 +81,7 @@ click_word /tmp/e2e-3-chat.png 'Chat' || { echo 'E2E UI: voce Chat NON trovata v
 sleep 3
 # Click mirato sul composer (stesso punto usato dopo il riavvio): il focus
 # non arriva da solo nel campo di input.
-xdotool mousemove 640 737 click 1
+xdotool mousemove 640 758 click 1
 sleep 1
 xdotool type --delay 20 'ricorda che il gatto si chiama Briciola'
 xdotool key Tab Return
@@ -153,7 +153,7 @@ ocr_has /tmp/e2e-6-riavvio.png 'Esci' || { echo 'E2E UI: post-riavvio NON loggat
 # Richiamo via UI dopo il riavvio: click MIRATO sul composer (a 1280x800 il
 # campo e' in basso al centro; il focus non e' nella app, i Tab a occhio
 # chiuso finiscono sui pulsanti di navigazione), domanda, risposta visibile.
-xdotool mousemove 640 737 click 1
+xdotool mousemove 640 758 click 1
 sleep 1
 xdotool type --delay 20 'come si chiama il mio gatto?'
 xdotool key Tab Return
@@ -175,7 +175,7 @@ sleep 6
 shot /tmp/e2e-9-relogin.png
 ocr_has /tmp/e2e-9-relogin.png 'Esci' || { echo 'E2E UI: relogin NON riuscito (stato loggato non visibile)'; exit 1; }
 # Richiamo via UI dopo il relogin: la memoria sopravvive a riavvio + relogin.
-xdotool mousemove 640 737 click 1
+xdotool mousemove 640 758 click 1
 sleep 1
 xdotool type --delay 20 'come si chiama il mio gatto?'
 xdotool key Tab Return
