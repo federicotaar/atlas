@@ -45,7 +45,7 @@ body{margin:0;background:#fcfbf7;color:#1f1d19;font:14px/1.5 -apple-system,Blink
 display:flex;flex-direction:column;height:100vh;-webkit-font-smoothing:antialiased}
 header{padding:10px 20px;background:#f7f5ee;border-bottom:1px solid #e8e3d6;font-size:15px;font-weight:650;display:flex;align-items:center;gap:10px}
 header span{color:#6f6a5e;font-weight:400;font-size:12px}
-#log{flex:1;overflow-y:auto;padding:8px 20px;display:flex;flex-direction:column;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}
+#cfg{flex:1;overflow-y:auto;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}
 .msg{padding:14px 0;border-bottom:1px solid #e8e3d6;white-space:pre-wrap;word-wrap:break-word}
 .me{color:#1f1d19;font-weight:500}
 .atlas{color:#1f1d19}
@@ -64,9 +64,8 @@ button:hover{background:#f7f5ee}
 </style></head><body>
 <header><button id="back" title="Torna alla dashboard" style="display:none">Indietro</button>
 Instinctt <span id="st">pronto</span>
-<button id="gear" title="Provider e chiavi" style="float:right">&#9881;</button>
 </header>
-<div id="cfg" style="display:none;padding:12px 16px;border-bottom:1px solid #ece6d8">
+<div id="cfg" style="padding:16px 20px"><div class="muted" style="margin-bottom:10px">Impostazioni avanzate. Per parlare con Instinctt usa Telegram o WhatsApp.</div>
 <div id="cfglist"></div>
 <div style="display:flex;gap:8px;margin-top:8px">
 <input id="cfgkey" type="password" placeholder="chiave API (non viene mai mostrata)"
@@ -90,12 +89,6 @@ Instinctt <span id="st">pronto</span>
 <div class="muted" style="margin-top:4px">Spegni il modo admin in ogni momento con /admin off.</div>
 </div>
 </div>
-<div id="log"></div>
-<div id="bar">
-<input id="in" placeholder="Scrivi a Instinctt... (invio per inviare)" autofocus>
-<button id="stop" title="Annulla il task in corso">stop</button>
-<button id="send">invia</button>
-</div>
 <script>
 /* Ritorno alla dashboard quando la pagina e' aperta da un'altra schermata
    (app desktop: il link "Apri l'agente" naviga la stessa finestra). */
@@ -107,20 +100,8 @@ if (document.referrer || history.length > 1) {
   b.style.display = 'inline-block';
   b.onclick = () => history.back();
 }
-const log = document.getElementById('log'), inp = document.getElementById('in'),
-      st = document.getElementById('st');
+const st = document.getElementById('st');
 let lastSeq = 0, polling = false;
-/* Rendering sicuro: PRIMA escape di tutto l'HTML del modello, POI solo
-   **grassetto** e `codice` generati da noi. Niente HTML grezzo, mai. */
-function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
-  .replace(/>/g,'&gt;'); }
-function md(s){ return esc(s)
-  .replace(/\\*\\*([^*]+)\\*\\*/g,'<strong>$1</strong>')
-  .replace(/`([^`]+)`/g,'<code>$1</code>')
-  .replace(/\\n/g,'<br>'); }
-function add(cls, text){ const d = document.createElement('div');
-  d.className = 'msg ' + cls; d.innerHTML = md(text); log.appendChild(d);
-  log.scrollTop = log.scrollHeight; }
 /* polling resta true solo per un giro: il flag viene SEMPRE rilasciato a
    fine giro, altrimenti il poll schedulato trova polling=true, esce subito
    e la pagina resta su "sta lavorando..." per sempre con la risposta gia'
@@ -130,11 +111,6 @@ async function poll(){
   let again = true;
   try {
     const r = await fetch('api/state'); const s = await r.json();
-    if (s.seq !== lastSeq) {
-      lastSeq = s.seq;
-      if (s.question) add('atlas', s.question + '\\nRispondi "yes" per confermare, altro per annullare.');
-      if (s.reply) add('atlas', s.reply);
-    }
     st.textContent = s.state === 'running' ? 'sta lavorando...' :
                      s.state === 'question' ? 'attende conferma' : 'pronto';
     again = s.state !== 'idle';
@@ -142,23 +118,6 @@ async function poll(){
   polling = false;
   if (again) setTimeout(poll, 700);
 }
-async function send(){
-  const text = inp.value.trim(); if (!text) return;
-  inp.value = ''; add('me', text);
-  const r = await fetch('api/chat', {method:'POST',
-    headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
-  const s = await r.json();
-  if (s.reply) add('atlas', s.reply);
-  if (s.status === 'running') setTimeout(poll, 400); else poll();
-}
-document.getElementById('send').onclick = send;
-inp.onkeydown = e => { if (e.key === 'Enter') send(); };
-document.getElementById('stop').onclick = async () => {
-  const r = await fetch('api/stop', {method:'POST'}); const s = await r.json();
-  if (s.reply) add('sys', s.reply); poll(); };
-fetch('api/history').then(r => r.json()).then(h => {
-  for (const m of h.messages) add(m.role === 'user' ? 'me' : 'atlas', m.content);
-});
 let cfgProvider = null;
 async function cfgLoad(){
   const r = await fetch('api/config'); const c = await r.json();
@@ -195,16 +154,11 @@ for (const id in CTL) {
     if (on && !confirm(CTL[id][2])) { ev.target.checked = false; return; }
     const r = await fetch('api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({message: on ? CTL[id][0] : CTL[id][1]})});
-    const s = await r.json(); if (s.reply) add('sys', s.reply);
+    const s = await r.json(); document.getElementById('cfgmsg').textContent = s.reply || '';
     ctlLoad();
   };
 }
-document.getElementById('gear').onclick = () => {
-  ctlLoad();
-  const c = document.getElementById('cfg');
-  c.style.display = c.style.display === 'none' ? 'block' : 'none';
-  if (c.style.display === 'block') cfgLoad();
-};
+ctlLoad(); cfgLoad(); poll();
 document.getElementById('cfgsave').onclick = async () => {
   if (!cfgProvider) return;
   const key = document.getElementById('cfgkey').value;
