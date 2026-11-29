@@ -185,16 +185,14 @@ def test_enable_disabled_provider_with_key(tmp_path, monkeypatch):
     assert "sk-cloud-xyz123" not in config.info().__repr__()
 
 
-def test_page_escapes_model_html_and_renders_markdown(tmp_path):
-    """La pagina fa SEMPRE escape dell'HTML del modello e applica solo
-   **grassetto** e `codice` generati da lei: niente HTML grezzo."""
+def test_page_has_no_chat_composer(tmp_path):
+    """La pagina agente e' solo impostazioni: niente composer di chat.
+    Le API /api/chat restano per i controlli e i test."""
     session, _store = make_session(tmp_path, [])
     from fastapi.testclient import TestClient
     page = TestClient(create_app(session)).get("/").text
-    assert "function esc(s)" in page and "function md(s)" in page
-    assert "d.innerHTML = md(text)" in page
-    assert "d.textContent = text" not in page
-    assert "<strong>" not in page.split("function md")[0]  # niente markup atteso nel chrome
+    assert 'id="in"' not in page and 'id="send"' not in page
+    assert 'id="cfgsave"' in page and 'id="ctl-admin"' in page
 
 
 def test_config_set_model_persisted(tmp_path, monkeypatch):
