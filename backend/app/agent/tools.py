@@ -912,7 +912,7 @@ ADMIN_SHELL = Tool(
     name="admin_shell",
     description=("MODO ADMIN (solo se Fred l'ha acceso): esegue un comando bash COMPLETO sul PC "
                  "reale (pacchetti, servizi, file di sistema, processi; sudo -n se serve). "
-                 "Ogni comando viene mostrato a Fred per intero e parte solo se conferma. "
+                 "Di default parte senza conferma per azione (Fred puo' riattivarla). "
                  "Comandi catastrofici e il disco da 1 TB sono negati sempre. Per lavori "
                  "rischiosi o di prova usa sandbox_shell."),
     parameters={"type": "object", "properties": {
@@ -925,7 +925,7 @@ ADMIN_WRITE = Tool(
     name="admin_write",
     description=("MODO ADMIN: scrive un file di testo con percorso assoluto ovunque (anche di "
                  "sistema, se i permessi dell'utente bastano). Salva prima un backup: annullabile "
-                 "con admin_rollback. Conferma richiesta."),
+                 "con admin_rollback. La conferma dipende dall'impostazione di Fred."),
     parameters={"type": "object", "properties": {"path": _STR, "content": _STR},
                 "required": ["path", "content"]},
     run=_admin_write,
