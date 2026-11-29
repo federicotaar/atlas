@@ -56,7 +56,7 @@ import -window root /tmp/e2e-1-auth.png
 # e2e falliva perche' l'utente non era mai stato creato). Se loggata,
 # uscire PRIMA: la registrazione qui deve essere reale e deterministica.
 if ocr_has /tmp/e2e-1-auth.png 'Esci\|Dashboard\|Modello'; then
-  click_word /tmp/e2e-1-auth.png 'Esci' || { echo 'E2E UI: Esci non cliccabile'; exit 1; }
+  click_word /tmp/e2e-1-auth.png 'Esci' || { echo 'E2E UI: Esci non letto via OCR: click alle coordinate note (barra laterale, in basso a sinistra)'; xdotool mousemove 201 753 click 1; }
   sleep 3
   import -window root /tmp/e2e-1b-logout.png
   ocr_has /tmp/e2e-1b-logout.png 'password' || { echo 'E2E UI: form login NON visibile dopo il logout iniziale'; exit 1; }
