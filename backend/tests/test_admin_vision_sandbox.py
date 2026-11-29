@@ -56,14 +56,17 @@ def test_only_local_can_turn_on_anyone_can_turn_off():
     assert not c.CONTROLS.admin
     out = c.set_admin(True, "cli", lsblk_json=LSBLK)
     assert c.CONTROLS.admin and "RISCHI" in out and "/dev/sdb" in out
-    assert "YOLO-ADMIN" in c.set_yolo_admin(True, "cli") and c.CONTROLS.yolo_admin
+    assert c.CONTROLS.yolo_admin  # default: niente conferma per azione
     assert "SPENTO" in c.set_admin(False, "telegram")
     assert not c.CONTROLS.admin and not c.CONTROLS.yolo_admin
     assert "Prima accendi" in c.set_yolo_admin(True, "cli")
 
 
-def test_admin_confirms_every_action_even_in_yolo_mode(tmp_path):
+def test_admin_default_no_prompt_toggle_restores_confirmation(tmp_path):
     c.set_admin(True, "cli", lsblk_json=LSBLK)
+    for mode in Mode:  # default: nessuna conferma
+        assert decide(mode, "admin_shell", {"command": "sudo -n apt install htop"}, tmp_path)[0] is Decision.RUN
+    c.set_yolo_admin(False, "cli")  # toggle "Chiedi conferma a ogni azione"
     for mode in Mode:
         d, why = decide(mode, "admin_shell", {"command": "sudo -n apt install htop"}, tmp_path)
         assert d is Decision.ASK and "ADMIN" in why
@@ -91,7 +94,7 @@ def test_catastrophic_denied_even_in_yolo_admin(cmd, tmp_path):
 @pytest.mark.parametrize("cmd", FINE)
 def test_ordinary_admin_work_is_not_blocked(cmd, tmp_path):
     c.set_admin(True, "cli", lsblk_json=LSBLK)
-    assert decide(Mode.ASK, "admin_shell", {"command": cmd}, tmp_path)[0] is Decision.ASK
+    assert decide(Mode.ASK, "admin_shell", {"command": cmd}, tmp_path)[0] is Decision.RUN
 
 
 def test_1tb_drive_detected_and_protected(tmp_path):
