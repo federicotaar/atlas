@@ -941,7 +941,7 @@ def run_cli(registry: ProviderRegistry, *, active: str | None = None,
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="atlas-agent",
-                                     description="ATLAS agente locale - chat CLI in streaming")
+                                     description="Instinctt agente locale - chat CLI in streaming")
     parser.add_argument("--config", help="percorso di providers.yaml "
                                          "(default: config/providers.yaml dal root del repo)")
     parser.add_argument("--provider", help="provider iniziale (default: primo usabile)")
