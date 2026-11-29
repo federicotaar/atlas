@@ -81,16 +81,22 @@ shot() {
   exit 1
 }
 ocr_has() {
+  convert "$1" -colorspace Gray -resize 200% /tmp/ocr-reserve.png
+  tesseract /tmp/ocr-reserve.png stdout 2>/dev/null | grep -qi "$2" && return 0
   convert "$1" -negate -resize 200% /tmp/ocr-reserve.png
   tesseract /tmp/ocr-reserve.png stdout 2>/dev/null | grep -qi "$2"
 }
 # Clicca al centro della prima parola trovata via OCR (coordinate TSV).
 click_word() {
   local png="$1" word="$2"
-  convert "$png" -negate -resize 200% /tmp/ocr-click.png
-  local geo
-  geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
-    awk -F'\t' -v w="$word" 'NR>1 && tolower($12) ~ tolower(w) {print $7" "$8" "$9" "$10; exit}')
+  local geo="" pol
+  for pol in plain negate; do
+    if [ "$pol" = negate ]; then convert "$png" -negate -resize 200% /tmp/ocr-click.png
+    else convert "$png" -colorspace Gray -resize 200% /tmp/ocr-click.png; fi
+    geo=$(tesseract /tmp/ocr-click.png stdout tsv 2>/dev/null | \
+      awk -F'\t' -v w="$word" 'NR>1 && tolower($12) ~ tolower(w) {print $7" "$8" "$9" "$10; exit}')
+    [ -n "$geo" ] && break
+  done
   [ -n "$geo" ] || { echo "E2E riserva: parola '$word' NON trovata via OCR" >&2; return 1; }
   set -- $geo
   # coordinate OCR su immagine al 200%: tornare a pixel schermo
